@@ -3,6 +3,7 @@
 namespace YSiteKit\PageViews;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\MissingAttributeException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 
@@ -16,9 +17,15 @@ final class StaffVisits
 {
     public const COOKIE = 'staff_device';
 
+    /** A user without the column (or loaded without it) is a visitor - never an error. */
     public static function isStaffUser(?Authenticatable $user): bool
     {
-        return (bool) $user?->is_superadmin;
+        try {
+            return (bool) $user?->is_superadmin;
+        } catch (MissingAttributeException) {
+            // Eloquent's strict mode (preventAccessingMissingAttributes).
+            return false;
+        }
     }
 
     /** Is this request one of the staff's? A superadmin's marks the device. */

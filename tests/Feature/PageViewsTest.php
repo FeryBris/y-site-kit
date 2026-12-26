@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Route;
@@ -99,4 +100,18 @@ it('counts the error page as an error, not a person', function () {
     PageView::create(['page_key' => 'web.page']);
 
     expect(PageView::errors()->count())->toBe(1)->and(PageView::humans()->count())->toBe(1);
+});
+
+it('takes a user without is_superadmin as a visitor, also in strict mode', function () {
+    $user = (new User)->forceFill(['email' => 'x@example.test']);
+    $user->exists = true;
+    Model::preventAccessingMissingAttributes();
+
+    try {
+        expect(StaffVisits::isStaffUser($user))->toBeFalse();
+    } finally {
+        Model::preventAccessingMissingAttributes(false);
+    }
+
+    expect(StaffVisits::isStaffUser($user))->toBeFalse();
 });
