@@ -13,10 +13,8 @@ use YSiteKit\SiteFeatures;
  * docs/HEALTH_STATUS.md): the envelope - version, features, status,
  * generatedAt, durationMs, checks - around the site's own parts.
  *
- *     $status = new StatusResponse;
- *     $status->check('debug', 'ok');
- *     $status->part('app', 'app', fn () => [...]);
- *     return $status->toResponse($request);
+ * A site fills it through its SiteStatus (App\Support\SystemStatus);
+ * HealthStatusController sends it.
  *
  * A part that throws is reported, becomes null and its check "error" - the
  * rest still comes.
@@ -68,6 +66,12 @@ final class StatusResponse
     public function checks(): array
     {
         return $this->checks;
+    }
+
+    /** @return array<string, mixed> the parts by name, a failed one null */
+    public function parts(): array
+    {
+        return $this->parts;
     }
 
     public function toResponse(Request $request): JsonResponse

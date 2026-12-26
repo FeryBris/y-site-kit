@@ -1,6 +1,8 @@
 <?php
 
+use YSiteKit\Health\SiteStatus;
 use YSiteKit\Health\StatusResponse;
+use YSiteKit\Tests\Fixtures\TestSystemStatus;
 
 beforeEach(fn () => config(['services.health_status.token' => 'hub-token']));
 
@@ -54,4 +56,16 @@ it('ranks the checks: ok, then warning, then error', function () {
     expect((new StatusResponse)->status())->toBe('ok')
         ->and((new StatusResponse)->check('a', 'ok')->check('b', 'warning')->status())->toBe('warning')
         ->and((new StatusResponse)->check('a', 'error')->check('b', 'warning')->status())->toBe('error');
+});
+
+it('reads the site\'s state for its own pages, fresh each time, in the same shape', function () {
+    $system = app(SiteStatus::class);
+    $state = $system->read();
+
+    expect($system)->toBeInstanceOf(TestSystemStatus::class)
+        ->and($state['status'])->toBe('error')
+        ->and($state['parts'])->toBe(['app' => ['name' => 'Test'], 'queue' => ['failed' => 1], 'broken' => null])
+        ->and($state['checks'])->toHaveCount(3)
+        ->and($system->read()['checks'])->toHaveCount(3)
+        ->and($system->reads)->toBe(2);
 });

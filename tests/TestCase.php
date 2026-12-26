@@ -2,11 +2,10 @@
 
 namespace YSiteKit\Tests;
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\TestCase as Orchestra;
-use YSiteKit\Health\StatusGate;
-use YSiteKit\Health\StatusResponse;
+use YSiteKit\Health\HealthStatusController;
+use YSiteKit\Tests\Fixtures\TestSystemStatus;
 use YSiteKit\YSiteKitServiceProvider;
 
 abstract class TestCase extends Orchestra
@@ -16,18 +15,13 @@ abstract class TestCase extends Orchestra
         return [YSiteKitServiceProvider::class];
     }
 
+    protected function defineEnvironment($app): void
+    {
+        $app['config']->set('services.health_status.class', TestSystemStatus::class);
+    }
+
     protected function defineRoutes($router): void
     {
-        // A site's /health/status built on the kit, as the projects do.
-        Route::get('/health/status', function (Request $request) {
-            StatusGate::authorize($request);
-
-            return (new StatusResponse)
-                ->check('debug', 'ok')
-                ->part('app', 'app', fn () => ['name' => 'Test'])
-                ->part('queue', 'queue', fn (StatusResponse $status) => tap(['failed' => 1], fn () => $status->check('failedJobs', 'warning', '1 failed')))
-                ->part('broken', 'disk', fn () => throw new \RuntimeException('no disk'))
-                ->toResponse($request);
-        })->name('health.status');
+        Route::get('/health/status', HealthStatusController::class)->name('health.status');
     }
 }
