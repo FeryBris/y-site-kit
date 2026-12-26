@@ -37,6 +37,21 @@ class PageView extends Model
         'is_suspicious',
     ];
 
+    /** An attack probe is marked as it's stored, however it's stored (PageViewRecorder::suspiciousUsing). */
+    protected static function booted(): void
+    {
+        static::creating(function (PageView $view): void {
+            // Given on purpose (a factory, a test) - kept.
+            if ($view->isDirty('is_suspicious')) {
+                return;
+            }
+
+            $view->is_suspicious = PageViewRecorder::isSuspicious([
+                'url' => null, 'attempted_url' => null, 'page_key' => null, ...$view->getAttributes(),
+            ]);
+        });
+    }
+
     protected function casts(): array
     {
         return ['is_suspicious' => 'boolean'];

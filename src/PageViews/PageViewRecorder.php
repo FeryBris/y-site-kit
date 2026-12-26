@@ -26,10 +26,16 @@ final class PageViewRecorder
 {
     private static ?Closure $suspicious = null;
 
-    /** @param Closure(array $data, string $pageKey): bool $suspicious an attack probe? */
+    /** @param Closure(array $view): bool $suspicious an attack probe? ($view: the row's columns) */
     public static function suspiciousUsing(?Closure $suspicious): void
     {
         self::$suspicious = $suspicious;
+    }
+
+    /** The site's check, as PageView runs it on every visit it stores. */
+    public static function isSuspicious(array $view): bool
+    {
+        return self::$suspicious !== null && (bool) (self::$suspicious)($view);
     }
 
     public static function record(string $pageKey, ?Request $request = null): void
@@ -65,8 +71,6 @@ final class PageViewRecorder
             'attempted_url' => $request->query->get('attemptedUrl'),
             ...self::client($request),
         ];
-
-        $data['is_suspicious'] = self::$suspicious ? (bool) (self::$suspicious)($data, $pageKey) : false;
 
         $model = config('y-site-kit.page_views.model') ?: PageView::class;
 

@@ -87,7 +87,7 @@ it('leaves out a superadmin and marks the device for good', function () {
 });
 
 it('asks the site whether a visit is an attack probe', function () {
-    PageViewRecorder::suspiciousUsing(fn (array $data, string $pageKey) => str_contains($data['url'], 'wp-login'));
+    PageViewRecorder::suspiciousUsing(fn (array $view) => str_contains($view['url'], 'wp-login'));
 
     $this->get('/page?wp-login');
     $this->get('/page');
@@ -114,4 +114,14 @@ it('takes a user without is_superadmin as a visitor, also in strict mode', funct
     }
 
     expect(StaffVisits::isStaffUser($user))->toBeFalse();
+});
+
+it('marks an attack probe however the visit is stored', function () {
+    PageViewRecorder::suspiciousUsing(fn (array $view) => $view['page_key'] === 'web.error.index' && str_contains((string) $view['attempted_url'], '.env'));
+
+    PageView::create(['page_key' => 'web.error.index', 'attempted_url' => '/.env']);
+    PageView::create(['page_key' => 'web.page', 'url' => '/']);
+    PageView::create(['page_key' => 'web.page', 'url' => '/given', 'is_suspicious' => true]);
+
+    expect(PageView::suspicious()->count())->toBe(2);
 });
