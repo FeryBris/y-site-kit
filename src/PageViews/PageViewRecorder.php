@@ -6,7 +6,6 @@ use Closure;
 use hisorange\BrowserDetect\Facade as Browser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Jenssegers\Agent\Agent;
 use Throwable;
 use YSiteKit\Modules;
 
@@ -18,11 +17,10 @@ use function Illuminate\Support\defer;
  *     PageViewRecorder::record($pageKey);
  *
  * Left out: admin pages, the site check's requests (X-Site-Check) and the
- * staff's visits (StaffVisits; with page_views.keep_staff stored flagged
- * is_team instead). The browser is read with the package the site has
- * (page_views.agent: browser-detect = hisorange/browser-detect, agent =
- * jenssegers/agent). Saved after the response - one insert, nothing for the
- * visitor to wait for, and not a queued job, which costs as much as the row.
+ * staff's visits (StaffVisits). The browser is read with
+ * hisorange/browser-detect. Saved after the response - one insert, nothing
+ * for the visitor to wait for, and not a queued job, which costs as much as
+ * the row.
  */
 final class PageViewRecorder
 {
@@ -49,9 +47,7 @@ final class PageViewRecorder
             return;
         }
 
-        $keepStaff = (bool) config('y-site-kit.page_views.keep_staff');
-
-        if ($isStaff && ! $keepStaff) {
+        if ($isStaff) {
             return;
         }
 
@@ -70,10 +66,6 @@ final class PageViewRecorder
             ...self::client($request),
         ];
 
-        if ($keepStaff) {
-            $data['is_team'] = $isStaff;
-        }
-
         $data['is_suspicious'] = self::$suspicious ? (bool) (self::$suspicious)($data, $pageKey) : false;
 
         $model = config('y-site-kit.page_views.model') ?: PageView::class;
@@ -90,23 +82,6 @@ final class PageViewRecorder
     /** @return array{browser: ?string, browser_version: ?string, platform: ?string, platform_version: ?string, device_type: string, robot: ?string} */
     private static function client(Request $request): array
     {
-        if (config('y-site-kit.page_views.agent') === 'agent') {
-            $agent = new Agent;
-            $agent->setUserAgent($request->userAgent());
-            $browser = $agent->browser() ?: null;
-            $platform = $agent->platform() ?: null;
-
-            return [
-                'browser' => $browser,
-                'browser_version' => $browser ? ($agent->version($browser) ?: null) : null,
-                'platform' => $platform,
-                'platform_version' => $platform ? ($agent->version($platform) ?: null) : null,
-                'device_type' => $agent->isTablet() ? 'tablet' : ($agent->isMobile() ? 'mobile' : 'desktop'),
-                // robot() is false for a person - stored as '0' it would hide every visit.
-                'robot' => $agent->robot() ?: null,
-            ];
-        }
-
         $browser = Browser::parse((string) $request->userAgent());
 
         return [

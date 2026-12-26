@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use YSiteKit\PageViews\PageView;
@@ -24,12 +23,11 @@ beforeEach(function () {
         $table->text('attempted_url')->nullable();
         $table->text('user_agent')->nullable();
         $table->boolean('is_suspicious')->default(false);
-        $table->boolean('is_team')->default(false);
         $table->timestamps();
     });
+    Schema::table('users', fn (Blueprint $table) => $table->boolean('is_superadmin')->default(false));
     $this->withoutDefer();
     config(['y-site-kit.modules' => ['page-views'], 'y-site-kit.page_views.enabled' => true]);
-    StaffVisits::staffUsing(fn ($user) => $user->email === 'staff@example.test');
 
     Route::middleware('web')->group(function () {
         Route::get('/page', fn () => PageViewRecorder::record('web.page'))->name('web.page');
@@ -37,14 +35,11 @@ beforeEach(function () {
     });
 });
 
-afterEach(function () {
-    StaffVisits::staffUsing(null);
-    PageViewRecorder::suspiciousUsing(null);
-});
+afterEach(fn () => PageViewRecorder::suspiciousUsing(null));
 
 function user(string $email): User
 {
-    return User::forceCreate(['name' => 'X', 'email' => $email, 'password' => 'x']);
+    return User::forceCreate(['name' => 'X', 'email' => $email, 'password' => 'x', 'is_superadmin' => $email === 'staff@example.test']);
 }
 
 it('records a visit with the browser', function () {
@@ -78,7 +73,7 @@ it('records nothing for admin pages, the site check, or with the module off', fu
     expect(PageView::count())->toBe(0);
 });
 
-it('leaves out a staff user and marks the device for good', function () {
+it('leaves out a superadmin and marks the device for good', function () {
     $response = $this->actingAs(user('staff@example.test'))->get('/admin');
     $response->assertCookie(StaffVisits::COOKIE);
 
@@ -88,38 +83,6 @@ it('leaves out a staff user and marks the device for good', function () {
     $this->withCookie(StaffVisits::COOKIE, '1')->get('/page');
 
     expect(PageView::sole()->user_id)->not->toBeNull();
-});
-
-it('stores the staff visits flagged with keep_staff, out of real()', function () {
-    config(['y-site-kit.page_views.keep_staff' => true]);
-
-    $this->actingAs(user('staff@example.test'))->get('/page');
-    auth()->logout();
-    $this->get('/page');
-
-    expect(PageView::count())->toBe(2)
-        ->and(PageView::where('is_team', true)->count())->toBe(1)
-        ->and(PageView::real()->count())->toBe(1);
-});
-
-it('leaves out a staff user\'s network for a day only with the network option', function (bool $network, int $counted) {
-    config(['y-site-kit.page_views.network' => $network]);
-
-    $this->actingAs(user('staff@example.test'))->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->get('/page');
-    auth()->logout();
-    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->get('/page');
-
-    expect(PageView::count())->toBe($counted);
-})->with([
-    'off' => [false, 1],
-    'on' => [true, 0],
-]);
-
-it('takes a private address as no network', function () {
-    $request = Request::create('/', server: ['REMOTE_ADDR' => '10.0.0.5']);
-
-    expect(StaffVisits::network($request))->toBeNull()
-        ->and(StaffVisits::network(Request::create('/', server: ['REMOTE_ADDR' => '2001:db8:1:2:3:4:5:6'])))->toBe('20010db800010002');
 });
 
 it('asks the site whether a visit is an attack probe', function () {

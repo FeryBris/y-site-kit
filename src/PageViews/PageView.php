@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
  * factory, relations) and is named in page_views.model. The scopes:
  * humans() - people on a page that exists; robots(); errors() - the error
  * page (attemptedUrl kept); suspicious() - attack probes; real() - the
- * visits that count: people, not suspicious, not the staff's.
+ * visits that count: people, not suspicious.
  */
 class PageView extends Model
 {
@@ -35,12 +35,11 @@ class PageView extends Model
         'robot',
         'status',
         'is_suspicious',
-        'is_team',
     ];
 
     protected function casts(): array
     {
-        return ['is_suspicious' => 'boolean', 'is_team' => 'boolean'];
+        return ['is_suspicious' => 'boolean'];
     }
 
     public function scopeReal(Builder $query): void
@@ -48,11 +47,6 @@ class PageView extends Model
         $query->humans()
             ->where('is_suspicious', false)
             ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere('page_key', 'not like', 'admin.%'));
-
-        // Kept staff visits are flagged, not left out (page_views.keep_staff).
-        if (config('y-site-kit.page_views.keep_staff')) {
-            $query->where('is_team', false);
-        }
     }
 
     public function scopeSuspicious(Builder $query): void
