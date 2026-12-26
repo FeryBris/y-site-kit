@@ -9,6 +9,8 @@ final class Modules
 
     public const ERRORS = 'errors';
 
+    public const PAGE_VIEWS = 'page-views';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

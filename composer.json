@@ -8,25 +8,41 @@
         "illuminate/console": "^13.0",
         "illuminate/http": "^13.0",
         "illuminate/routing": "^13.0",
-        "illuminate/support": "^13.0"
+        "illuminate/support": "^13.0",
+        "illuminate/database": "^13.0"
     },
     "require-dev": {
+        "hisorange/browser-detect": "^5.0",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^5.0"
     },
     "autoload": {
-        "psr-4": { "YSiteKit\\": "src/" }
+        "psr-4": {
+            "YSiteKit\\": "src/"
+        }
     },
     "autoload-dev": {
-        "psr-4": { "YSiteKit\\Tests\\": "tests/" }
+        "psr-4": {
+            "YSiteKit\\Tests\\": "tests/"
+        }
     },
     "extra": {
-        "laravel": { "providers": ["YSiteKit\\YSiteKitServiceProvider"] }
+        "laravel": {
+            "providers": [
+                "YSiteKit\\YSiteKitServiceProvider"
+            ]
+        }
     },
     "config": {
         "sort-packages": true,
-        "allow-plugins": { "pestphp/pest-plugin": true }
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "suggest": {
+        "hisorange/browser-detect": "page-views with page_views.agent = browser-detect",
+        "jenssegers/agent": "page-views with page_views.agent = agent"
+    }
 }

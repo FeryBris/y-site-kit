@@ -10,7 +10,8 @@
 return [
 
     // 'scheduler' - the cron heartbeat, catch-up of missed tasks, the
-    //               scheduler check in /health; 'errors' - error monitoring.
+    //               scheduler check in /health; 'errors' - error monitoring;
+    // 'page-views' - the visits (PageViewRecorder, StaffVisits, PageView).
     'modules' => [],
 
     'scheduler' => [
@@ -30,6 +31,21 @@ return [
         'notification' => null,
         // Query parameters left out of the stored URL (secrets).
         'hidden_query' => ['key'],
+    ],
+
+    'page_views' => [
+        'enabled' => (bool) env('LOG_PAGE_VIEWS', false),
+        // The site's model (extends YSiteKit\PageViews\PageView).
+        'model' => null,
+        // The browser detection the site has: 'browser-detect'
+        // (hisorange/browser-detect) or 'agent' (jenssegers/agent).
+        'agent' => 'browser-detect',
+        // Store the staff's visits flagged is_team instead of leaving them out.
+        'keep_staff' => false,
+        // Also leave out, for a day, visits from a network a staff user was on.
+        'network' => false,
+        // The error page's key (404 / 403 / 500 go there, attemptedUrl kept).
+        'error_page' => 'web.error.index',
     ],
 
 ];

@@ -1,0 +1,84 @@
+<?php
+
+namespace YSiteKit\PageViews;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One visit (PageViewRecorder). The site's model extends it (its table,
+ * factory, relations) and is named in page_views.model. The scopes:
+ * humans() - people on a page that exists; robots(); errors() - the error
+ * page (attemptedUrl kept); suspicious() - attack probes; real() - the
+ * visits that count: people, not suspicious, not the staff's.
+ */
+class PageView extends Model
+{
+    protected $table = 'page_views';
+
+    protected $fillable = [
+        'user_id',
+        'session_id',
+        'page_key',
+        'url',
+        'attempted_url',
+        'method',
+        'ip',
+        'user_agent',
+        'referrer',
+        'accept_language',
+        'device_type',
+        'browser',
+        'browser_version',
+        'platform',
+        'platform_version',
+        'robot',
+        'status',
+        'is_suspicious',
+        'is_team',
+    ];
+
+    protected function casts(): array
+    {
+        return ['is_suspicious' => 'boolean', 'is_team' => 'boolean'];
+    }
+
+    public function scopeReal(Builder $query): void
+    {
+        $query->humans()
+            ->where('is_suspicious', false)
+            ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere('page_key', 'not like', 'admin.%'));
+
+        // Kept staff visits are flagged, not left out (page_views.keep_staff).
+        if (config('y-site-kit.page_views.keep_staff')) {
+            $query->where('is_team', false);
+        }
+    }
+
+    public function scopeSuspicious(Builder $query): void
+    {
+        $query->where('is_suspicious', true);
+    }
+
+    public function scopeHumans(Builder $query): void
+    {
+        $query
+            ->where(fn (Builder $q) => $q->whereNull('robot')->orWhereIn('robot', ['', '0']))
+            ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere('page_key', '!=', self::errorPage()));
+    }
+
+    public function scopeRobots(Builder $query): void
+    {
+        $query->whereNotNull('robot')->whereNotIn('robot', ['', '0']);
+    }
+
+    public function scopeErrors(Builder $query): void
+    {
+        $query->where('page_key', self::errorPage());
+    }
+
+    public static function errorPage(): string
+    {
+        return (string) config('y-site-kit.page_views.error_page', 'web.error.index');
+    }
+}
