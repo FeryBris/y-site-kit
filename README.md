@@ -66,7 +66,7 @@ $exceptions->report(fn (Throwable $e) => ErrorReporter::record($e));
 ErrorReporter::recipientsUsing(fn () => [/* e-mail addresses */]);
 ```
 
-Settings: `errors.enabled`, `errors.mail`, `errors.notification` (a Notification class taking the ErrorLog), `errors.hidden_query`.
+`ErrorReporter::recipients()` lists them (for the site's Errors page). Settings: `errors.enabled`, `errors.mail`, `errors.notification` (a Notification class taking the ErrorLog), `errors.hidden_query`.
 
 ## Release
 

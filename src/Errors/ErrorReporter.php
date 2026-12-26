@@ -37,6 +37,12 @@ final class ErrorReporter
         self::$recipients = $recipients;
     }
 
+    /** @return list<string> who gets the mail (the Errors page can show it) */
+    public static function recipients(): array
+    {
+        return self::$recipients ? collect((self::$recipients)())->filter()->unique()->values()->all() : [];
+    }
+
     public static function record(Throwable $exception): void
     {
         if (self::$recording || ! config('y-site-kit.errors.enabled', true)) {
@@ -96,10 +102,8 @@ final class ErrorReporter
         try {
             $notification = config('y-site-kit.errors.notification');
 
-            foreach (self::$recipients ? (self::$recipients)() : [] as $email) {
-                if ($email) {
-                    Notification::route('mail', $email)->notifyNow(new $notification($log));
-                }
+            foreach (self::recipients() as $email) {
+                Notification::route('mail', $email)->notifyNow(new $notification($log));
             }
         } catch (Throwable) {
             // The mail server may be what's broken - the error is stored anyway.

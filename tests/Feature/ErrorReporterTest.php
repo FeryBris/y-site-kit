@@ -99,3 +99,15 @@ it('stays silent when the table is missing', function () {
 
     expect(ErrorLog::count())->toBe(0);
 });
+
+it('lists the recipients without blanks or repeats', function () {
+    ErrorReporter::recipientsUsing(fn () => ['a@example.test', '', null, 'a@example.test', 'b@example.test']);
+
+    expect(ErrorReporter::recipients())->toBe(['a@example.test', 'b@example.test']);
+});
+
+it('has no recipients until the site gives them', function () {
+    ErrorReporter::recipientsUsing(null);
+
+    expect(ErrorReporter::recipients())->toBe([]);
+});
