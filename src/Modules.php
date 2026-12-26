@@ -1,0 +1,16 @@
+<?php
+
+namespace YSiteKit;
+
+/** The kit's modules this site uses (config y-site-kit.modules). */
+final class Modules
+{
+    public const SCHEDULER = 'scheduler';
+
+    public const ERRORS = 'errors';
+
+    public static function enabled(string $module): bool
+    {
+        return in_array($module, (array) config('y-site-kit.modules', []), true);
+    }
+}

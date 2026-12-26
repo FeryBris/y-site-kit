@@ -16,7 +16,7 @@ The answer's shape is documented in skeleton-inertia's `docs/HEALTH_STATUS.md`.
 
 ```json
 "repositories": [{ "type": "vcs", "url": "https://github.com/FeryBris/y-site-kit" }],
-"require": { "ferybris/y-site-kit": "^0.2" }
+"require": { "ferybris/y-site-kit": "^0.3" }
 ```
 
 The site keeps `services.health_status.token` / `.ips` in `config/services.php`, writes `App\Support\SystemStatus` (another class: `services.health_status.class`) and routes to the package's controller:
@@ -41,6 +41,32 @@ Route::get('/health/status', HealthStatusController::class)
 ```
 
 with `health/status` in `preventRequestsDuringMaintenance(except: [...])`.
+
+## Modules
+
+Each site picks what it uses in `config/y-site-kit.php` (`php artisan vendor:publish --tag=y-site-kit-config`); a module not listed does nothing. Keep the site's own env names in that file.
+
+```php
+'modules' => ['scheduler', 'errors'],
+```
+
+**scheduler** - the cron heartbeat, catch-up of missed tasks and the `scheduler` check in `/health` (`YSiteKit\Health\HealthController`). In `routes/console.php`:
+
+```php
+Schedule::call(fn () => SchedulerHeartbeat::beat())->name('scheduler:heartbeat');
+ScheduleCatchUp::apply(Schedule::events());
+```
+
+With the errors module too, `YSiteKit\Scheduler\WatchScheduler` (web middleware) reports a stopped cron. Settings: `scheduler.state_path`, `scheduler.stale_minutes`.
+
+**errors** - each distinct error stored once with a count (`YSiteKit\Errors\ErrorLog`, table `error_logs`: `--tag=y-site-kit-migrations` for a new site) and e-mailed at most once an hour. In `bootstrap/app.php` and the AppServiceProvider:
+
+```php
+$exceptions->report(fn (Throwable $e) => ErrorReporter::record($e));
+ErrorReporter::recipientsUsing(fn () => [/* e-mail addresses */]);
+```
+
+Settings: `errors.enabled`, `errors.mail`, `errors.notification` (a Notification class taking the ErrorLog), `errors.hidden_query`.
 
 ## Release
 

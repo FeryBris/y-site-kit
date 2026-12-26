@@ -1,0 +1,79 @@
+<?php
+
+use Illuminate\Support\Facades\Cache;
+use YSiteKit\Errors\ErrorLog;
+use YSiteKit\Health\HealthChecks;
+use YSiteKit\Scheduler\SchedulerHeartbeat;
+use YSiteKit\Scheduler\SchedulerStoppedException;
+
+beforeEach(function () {
+    $this->dir = sys_get_temp_dir().'/y-site-kit-'.uniqid();
+    mkdir($this->dir);
+    config(['y-site-kit.scheduler.state_path' => $this->dir, 'y-site-kit.scheduler.stale_minutes' => 15]);
+});
+
+afterEach(function () {
+    array_map('unlink', glob($this->dir.'/*'));
+    rmdir($this->dir);
+});
+
+function lastBeatMinutesAgo(int $minutes): void
+{
+    SchedulerHeartbeat::beat();
+    touch(config('y-site-kit.scheduler.state_path').'/scheduler-heartbeat', now()->subMinutes($minutes)->getTimestamp());
+}
+
+it('has no scheduler check without the module', function () {
+    config(['y-site-kit.modules' => []]);
+
+    expect(HealthChecks::run())->toHaveKeys(['database', 'cache'])->not->toHaveKey('scheduler');
+});
+
+it('fails the scheduler check when the cron stopped', function (int $minutesAgo, bool $passes) {
+    config(['y-site-kit.modules' => ['scheduler']]);
+    lastBeatMinutesAgo($minutesAgo);
+
+    expect(HealthChecks::run()['scheduler'])->toBe($passes);
+})->with([
+    'just ran' => [1, true],
+    'stopped' => [20, false],
+]);
+
+it('passes while the cron has never run, and with watching off', function () {
+    config(['y-site-kit.modules' => ['scheduler']]);
+    expect(SchedulerHeartbeat::isStale())->toBeFalse();
+
+    lastBeatMinutesAgo(60);
+    config(['y-site-kit.scheduler.stale_minutes' => 0]);
+    expect(SchedulerHeartbeat::isStale())->toBeFalse();
+});
+
+it('reports a stopped cron to the errors module, at most every 10 minutes', function () {
+    $this->loadLaravelMigrations();
+    $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
+    config(['y-site-kit.modules' => ['scheduler', 'errors']]);
+    lastBeatMinutesAgo(30);
+
+    SchedulerHeartbeat::check();
+    SchedulerHeartbeat::check();
+
+    $log = ErrorLog::sole();
+    expect($log->class)->toBe(SchedulerStoppedException::class)->and($log->occurrences)->toBe(1);
+});
+
+it('starts the clock on the first check when the cron never ran', function () {
+    config(['y-site-kit.modules' => ['scheduler', 'errors']]);
+
+    SchedulerHeartbeat::check();
+
+    expect(SchedulerHeartbeat::lastRun())->not->toBeNull();
+});
+
+it('reports nothing without the errors module', function () {
+    config(['y-site-kit.modules' => ['scheduler']]);
+    lastBeatMinutesAgo(30);
+
+    SchedulerHeartbeat::check();
+
+    expect(Cache::has('scheduler-heartbeat:checked'))->toBeFalse();
+});
