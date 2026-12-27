@@ -40,7 +40,7 @@ it('wraps the site\'s parts in the envelope the hub reads, the worst check as th
         ->assertJsonPath('version', StatusResponse::VERSION)
         ->assertJsonPath('app.name', 'Test')
         ->assertJsonPath('queue.failed', 1)
-        ->assertJsonStructure(['features', 'generatedAt', 'durationMs', 'checks' => [['key', 'status', 'detail']]])
+        ->assertJsonStructure(['features', 'kitVersion', 'generatedAt', 'durationMs', 'checks' => [['key', 'status', 'detail']]])
         ->json();
 
     // The failing part: null, its check an error - and the error wins.

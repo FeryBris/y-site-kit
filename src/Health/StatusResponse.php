@@ -3,6 +3,7 @@
 namespace YSiteKit\Health;
 
 use Closure;
+use Composer\InstalledVersions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -74,12 +75,26 @@ final class StatusResponse
         return $this->parts;
     }
 
+    /** "0.24.0" from Composer's installed versions, or null (a path install). */
+    public static function kitVersion(): ?string
+    {
+        try {
+            $version = InstalledVersions::getPrettyVersion('ferybris/y-site-kit');
+        } catch (\OutOfBoundsException) {
+            return null;
+        }
+
+        return $version !== null && preg_match('/^v?(\d+\.\d+\.\d+)$/', $version, $match) ? $match[1] : null;
+    }
+
     public function toResponse(Request $request): JsonResponse
     {
         return response()->json([
             'version' => self::VERSION,
             // The shared features (the hub's Projects & rules table).
             'features' => SiteFeatures::list(),
+            // The kit's version the site runs - the hub flags a site behind.
+            'kitVersion' => self::kitVersion(),
             'status' => $this->status(),
             'generatedAt' => now()->toIso8601String(),
             'durationMs' => self::durationMs($request),
