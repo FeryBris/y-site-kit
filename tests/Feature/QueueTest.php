@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\RunQueueController;
 
 class QueueTestEmail extends Notification {}
+
+class QueueTestMail extends Mailable {}
 
 beforeEach(function () {
     $this->loadLaravelMigrations();
@@ -96,11 +99,12 @@ it('lists waiting and failed jobs, named by the site', function () {
         ->and(QueueJobs::counts())->toBe(['default' => 2]);
 });
 
-it('picks the e-mails out of the queue', function () {
+it('picks the e-mails out of the queue - notifications and Mailables', function () {
     job(QueueTestEmail::class);
     job('App\\Jobs\\MakeImageVariants');
+    job(QueueTestMail::class);
     job(QueueTestEmail::class, 'failed_jobs');
 
-    expect(QueuedEmails::waiting()->pluck('class')->all())->toBe([QueueTestEmail::class])
+    expect(QueuedEmails::waiting()->pluck('class')->all())->toBe([QueueTestEmail::class, QueueTestMail::class])
         ->and(QueuedEmails::failed()->first()['error'])->toBe('RuntimeException: Broken');
 });

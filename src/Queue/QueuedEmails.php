@@ -2,13 +2,14 @@
 
 namespace YSiteKit\Queue;
 
+use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * E-mails (queued notifications) still in the queue tables - waiting for
+ * E-mails (queued notifications and Mailables) still in the queue tables - waiting for
  * /run-schedule (`jobs`) or given up after retries (`failed_jobs`). Read
  * from the job payload's displayName; recipients sit in serialized data,
  * so they aren't exposed. For the site's sent e-mails page.
@@ -34,7 +35,7 @@ final class QueuedEmails
                 $class = json_decode($job->payload, true)['displayName'] ?? '';
                 $time = $job->{$timeColumn};
 
-                return is_subclass_of($class, Notification::class) ? [
+                return is_subclass_of($class, Notification::class) || is_subclass_of($class, Mailable::class) ? [
                     'class' => $class,
                     // jobs.created_at is a Unix timestamp, failed_jobs.failed_at a date.
                     'since' => is_numeric($time)
