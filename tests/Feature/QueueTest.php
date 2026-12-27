@@ -2,6 +2,7 @@
 
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -11,6 +12,7 @@ use YSiteKit\Queue\QueueJobs;
 use YSiteKit\Queue\QueueRunMarker;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\RunQueueController;
+use YSiteKit\Queue\WorkerHeartbeat;
 
 class QueueTestEmail extends Notification {}
 
@@ -107,4 +109,40 @@ it('picks the e-mails out of the queue - notifications and Mailables', function 
 
     expect(QueuedEmails::waiting()->pluck('class')->all())->toBe([QueueTestEmail::class, QueueTestMail::class])
         ->and(QueuedEmails::failed()->first()['error'])->toBe('RuntimeException: Broken');
+});
+
+it('with a worker daemon runs only the scheduler and leaves the queue to the worker', function () {
+    config(['y-site-kit.queue.worker' => true, 'queue.default' => 'database']);
+    job(QueueTestEmail::class);
+
+    $this->get('/run-schedule?key=cron-secret')->assertOk()->assertJson(['status' => 'success']);
+
+    expect(DB::table('jobs')->count())->toBe(1)
+        ->and(QueueRunStats::summary()['today']['runs'])->toBe(1);
+});
+
+it('tells a stopped worker by its heartbeat', function () {
+    config(['y-site-kit.queue.worker' => true, 'y-site-kit.queue.worker_stale_minutes' => 5, 'queue.default' => 'redis']);
+
+    expect(WorkerHeartbeat::lastSeen())->toBeNull()->and(WorkerHeartbeat::isStale())->toBeFalse();
+
+    event(new Looping('redis', 'default,media'));
+    expect(WorkerHeartbeat::worker())->toBe('redis: default,media')->and(WorkerHeartbeat::isStale())->toBeFalse();
+
+    // Another connection's worker (e.g. a one-off queue:work --connection=database) doesn't count.
+    WorkerHeartbeat::beat('database', 'default');
+    expect(WorkerHeartbeat::worker())->toBe('redis: default,media');
+
+    touch(sys_get_temp_dir().'/y-site-kit-queue-'.getmypid().'/queue-worker-heartbeat', now()->subMinutes(10)->timestamp);
+    expect(WorkerHeartbeat::isStale())->toBeTrue();
+});
+
+it('reads the jobs table, and a worker on Redis by its sizes', function () {
+    config(['queue.default' => 'database', 'queue.connections.database.driver' => 'database']);
+    job(QueueTestEmail::class);
+    expect(QueueJobs::counts())->toBe(['default' => 1])->and(QueueJobs::waiting())->toHaveCount(1);
+
+    // A worker on Redis: its sizes, no list.
+    config(['y-site-kit.queue.worker' => true, 'queue.default' => 'redis', 'queue.connections.redis.driver' => 'redis']);
+    expect(QueueJobs::isDatabase())->toBeFalse()->and(QueueJobs::waiting())->toBeEmpty();
 });

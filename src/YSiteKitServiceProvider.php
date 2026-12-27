@@ -10,6 +10,7 @@ use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -26,6 +27,7 @@ use YSiteKit\Languages\LocalizedPaths;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 use YSiteKit\Queue\QueueRunStats;
+use YSiteKit\Queue\WorkerHeartbeat;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -63,6 +65,8 @@ class YSiteKitServiceProvider extends ServiceProvider
         // The queue module: jobs done / given up per day - not the sync queue
         // (tests, local), whose jobs run inside the request.
         Event::listen(JobProcessed::class, fn (JobProcessed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' && ! $event->job->hasFailed() ? QueueRunStats::jobProcessed() : null);
+        // A worker daemon's heartbeat (worker mode) - every loop of queue:work.
+        Event::listen(Looping::class, fn (Looping $event) => Modules::enabled(Modules::QUEUE) && WorkerHeartbeat::isWorkerMode() ? WorkerHeartbeat::beat($event->connectionName, $event->queue) : null);
         Event::listen(JobFailed::class, fn (JobFailed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? QueueRunStats::jobFailed() : null);
 
         // The access module: a plain ability (`content.manage`, a menu's `can`)

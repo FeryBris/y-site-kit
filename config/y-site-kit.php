@@ -133,5 +133,13 @@ return [
         // Seconds one call may work - well under the hosting's PHP / gateway
         // time limit, short enough not to keep a PHP process from visitors.
         'time_budget' => (int) env('CRON_TIME_BUDGET', 15),
+        // true: a queue worker daemon (queue:work, e.g. on Redis) works the
+        // queue - /run-schedule only runs the scheduler, the status asks the
+        // worker's heartbeat and the queues' sizes instead of the jobs table.
+        'worker' => (bool) env('QUEUE_WORKER', false),
+        // The queues counted for the status (worker mode).
+        'queues' => array_filter(explode(',', (string) env('QUEUE_NAMES', 'default'))),
+        // Worker mode: an error when the worker hasn't looped for this many minutes (0 = off).
+        'worker_stale_minutes' => (int) env('QUEUE_WORKER_STALE_MINUTES', env('APP_ENV') === 'production' ? 5 : 0),
     ],
 ];

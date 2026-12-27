@@ -104,6 +104,14 @@ class RunQueueController extends Controller
             Artisan::call('schedule:run');
             $output = '';
 
+            // A worker daemon works the queue - here only the scheduler.
+            if (WorkerHeartbeat::isWorkerMode()) {
+                $this->logRun($request, 'success', null, []);
+                QueueRunStats::runFinished((int) round($this->elapsedSeconds() * 1000), round(memory_get_peak_usage(true) / 1048576, 1));
+
+                return response()->json(['status' => 'success', 'time' => now(), 'schedule_output' => trim(Artisan::output())]);
+            }
+
             // --sleep=0: with nothing to do the worker would first sleep its
             // default 3 s and only then stop - 3 s of a PHP process every
             // minute, for an empty queue (seen in slow-requests.log).

@@ -14,6 +14,7 @@ use YSiteKit\Modules;
 use YSiteKit\PageViews\PageView;
 use YSiteKit\Queue\QueuedEmails;
 use YSiteKit\Queue\QueueJobs;
+use YSiteKit\Queue\WorkerHeartbeat;
 use YSiteKit\Scheduler\ScheduleCatchUp;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 
@@ -134,10 +135,24 @@ abstract class SiteStatus
     protected function queuePart(): array
     {
         $failed = DB::table('failed_jobs')->count();
+        $this->check('failedJobs', $failed > 0 ? 'warning' : 'ok', $failed > 0 ? "{$failed} failed" : null);
+
+        if (WorkerHeartbeat::isWorkerMode()) {
+            $lastSeen = WorkerHeartbeat::lastSeen();
+            $this->check('queue', WorkerHeartbeat::isStale() ? 'error' : 'ok', WorkerHeartbeat::isStale() ? 'worker last seen '.$lastSeen->toIso8601String() : null);
+
+            return [
+                'connection' => config('queue.default'),
+                'worker' => WorkerHeartbeat::worker(),
+                'workerLastSeenAt' => $lastSeen?->toIso8601String(),
+                'waiting' => QueueJobs::counts(),
+                'failed' => $failed,
+            ];
+        }
+
         $oldest = DB::table('jobs')->min('created_at');
         $oldestAt = $oldest ? Carbon::createFromTimestamp((int) $oldest, config('app.timezone')) : null;
 
-        $this->check('failedJobs', $failed > 0 ? 'warning' : 'ok', $failed > 0 ? "{$failed} failed" : null);
         // Older than two hourly cron calls: the queue isn't being worked off.
         $isStuck = $oldestAt?->lt(now()->subHours(2)) ?? false;
         $this->check('queue', $isStuck ? 'warning' : 'ok', $isStuck ? 'oldest job waits since '.$oldestAt->toIso8601String() : null);
