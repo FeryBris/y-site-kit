@@ -13,3 +13,4 @@
 - Audit log
 - Database backups
 - Sitemaps
+- Site check (server part)

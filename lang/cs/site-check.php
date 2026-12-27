@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'groups' => [
+        'app' => 'Aplikace',
+        'scheduler' => 'Cron a fronta',
+        'storage' => 'Úložiště',
+        'mail' => 'E-maily',
+    ],
+    'environment' => 'Prostředí',
+    'debug' => 'Ladění vypnuté',
+    'debug_on' => 'APP_DEBUG je zapnuté - návštěvníci by při chybě viděli detaily',
+    'url' => 'Adresa webu',
+    'url_detail' => 'APP_URL = :url, otevřeno na :host',
+    'secure_cookies' => 'Cookies jen přes HTTPS',
+    'database' => 'Databáze',
+    'cache' => 'Cache',
+    'cron' => 'Plánovač (cron)',
+    'cron_last' => 'Naposledy :ago',
+    'cron_never' => 'Ještě neběžel - je nastavený cron na /run-schedule?',
+    'writable' => 'Zapisovatelná složka :folder',
+    'backup' => 'Záloha databáze',
+    'backup_last' => 'Poslední :ago - Systém > Údržba',
+    'backup_none' => 'Zatím žádná - Systém > Údržba > Zálohovat databázi',
+    'sitemap' => 'Sitemap',
+    'sitemap_at' => 'Vygenerovaná :ago',
+    'sitemap_none' => 'Chybí - Systém > Údržba',
+    'mailer' => 'Způsob odesílání',
+    'sender' => 'Odesílatel',
+];

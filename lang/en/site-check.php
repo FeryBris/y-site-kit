@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'groups' => [
+        'app' => 'Application',
+        'scheduler' => 'Cron and queue',
+        'storage' => 'Storage',
+        'mail' => 'E-mails',
+    ],
+    'environment' => 'Environment',
+    'debug' => 'Debugging off',
+    'debug_on' => 'APP_DEBUG is on - visitors would see the details of an error',
+    'url' => 'Site address',
+    'url_detail' => 'APP_URL = :url, opened on :host',
+    'secure_cookies' => 'Cookies over HTTPS only',
+    'database' => 'Database',
+    'cache' => 'Cache',
+    'cron' => 'Scheduler (cron)',
+    'cron_last' => 'Last :ago',
+    'cron_never' => 'Never ran - is the cron set to /run-schedule?',
+    'writable' => 'Writable folder :folder',
+    'backup' => 'Database backup',
+    'backup_last' => 'Last :ago - System > Maintenance',
+    'backup_none' => 'None yet - System > Maintenance > Back up the database',
+    'sitemap' => 'Sitemap',
+    'sitemap_at' => 'Generated :ago',
+    'sitemap_none' => 'Missing - System > Maintenance',
+    'mailer' => 'Mail transport',
+    'sender' => 'Sender',
+];

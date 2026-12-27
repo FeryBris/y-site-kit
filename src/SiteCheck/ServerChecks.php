@@ -1,0 +1,165 @@
+<?php
+
+namespace YSiteKit\SiteCheck;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+use YSiteKit\Backups\DatabaseBackup;
+use YSiteKit\Modules;
+use YSiteKit\Scheduler\SchedulerHeartbeat;
+
+/**
+ * Kontrola webu's server part: what every site checks, in the same groups
+ * and order everywhere. A site extends it: more() adds its checks at the end
+ * of a group, extra() its own groups after them. Read-only and quick.
+ *
+ * A result is ['group', 'label', 'status' (ok / warning / error), 'detail'].
+ */
+class ServerChecks
+{
+    public const OK = 'ok';
+
+    public const WARNING = 'warning';
+
+    public const ERROR = 'error';
+
+    public const APP = 'app';
+
+    public const SCHEDULER = 'scheduler';
+
+    public const STORAGE = 'storage';
+
+    public const MAIL = 'mail';
+
+    /** @var list<array{group: string, label: string, status: string, detail: ?string}> */
+    private array $results = [];
+
+    private string $group = '';
+
+    /** @return list<array{group: string, label: string, status: string, detail: ?string}> */
+    public function run(): array
+    {
+        $this->results = [];
+
+        $this->app();
+        $this->more(self::APP);
+        $this->scheduler();
+        $this->more(self::SCHEDULER);
+        $this->storage();
+        $this->more(self::STORAGE);
+        $this->mail();
+        $this->more(self::MAIL);
+        $this->extra();
+
+        return $this->results;
+    }
+
+    /** The site's checks at the end of a group (APP, SCHEDULER, STORAGE, MAIL). */
+    protected function more(string $group): void {}
+
+    /** The site's own groups, after the shared ones. */
+    protected function extra(): void {}
+
+    protected function group(string $name): void
+    {
+        $this->group = $name;
+    }
+
+    protected function check(string $label, bool $passes, ?string $detail = null, string $failStatus = self::ERROR): void
+    {
+        $this->result($label, $passes ? self::OK : $failStatus, $detail);
+    }
+
+    protected function result(string $label, string $status, ?string $detail): void
+    {
+        $this->results[] = ['group' => $this->group, 'label' => $label, 'status' => $status, 'detail' => $detail];
+    }
+
+    /** True when $check runs without an error and doesn't return false. */
+    protected function passes(callable $check): bool
+    {
+        try {
+            return $check() !== false;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function app(): void
+    {
+        $this->group(self::t('groups.app'));
+
+        $this->check(self::t('environment'), app()->isProduction(), 'APP_ENV = '.app()->environment(), self::WARNING);
+        $this->check(self::t('debug'), ! config('app.debug'), config('app.debug') ? self::t('debug_on') : null);
+        $url = rtrim((string) config('app.url'), '/');
+        $this->check(self::t('url'), str_starts_with($url, 'https://') && $url === request()->getSchemeAndHttpHost(),
+            self::t('url_detail', ['url' => config('app.url'), 'host' => request()->getSchemeAndHttpHost()]), self::WARNING);
+        $this->check(self::t('secure_cookies'), (bool) config('session.secure'), 'SESSION_SECURE_COOKIE=true', self::WARNING);
+        $this->check(self::t('database'), $this->passes(fn () => DB::select('select 1')));
+        $this->check(self::t('cache'), $this->passes(function () {
+            Cache::put('site-check', $value = (string) microtime(true), 60);
+
+            return Cache::get('site-check') === $value;
+        }));
+    }
+
+    private function scheduler(): void
+    {
+        $this->group(self::t('groups.scheduler'));
+
+        if (! Modules::enabled(Modules::SCHEDULER)) {
+            return;
+        }
+
+        $lastRun = SchedulerHeartbeat::lastRun();
+        $stale = max(1, (int) config('y-site-kit.scheduler.stale_minutes', 10) ?: 10);
+        $this->result(self::t('cron'), match (true) {
+            $lastRun === null => self::WARNING,
+            $lastRun->lt(now()->subMinutes($stale)) => self::ERROR,
+            default => self::OK,
+        }, $lastRun ? self::t('cron_last', ['ago' => $lastRun->diffForHumans()]) : self::t('cron_never'));
+    }
+
+    private function storage(): void
+    {
+        $this->group(self::t('groups.storage'));
+
+        foreach (['storage/logs' => storage_path('logs'), 'storage/framework/cache' => storage_path('framework/cache'), 'storage/app/public' => storage_path('app/public'), 'bootstrap/cache' => base_path('bootstrap/cache')] as $label => $path) {
+            $this->check(self::t('writable', ['folder' => $label]), is_dir($path) && is_writable($path));
+        }
+
+        if (Modules::enabled(Modules::BACKUPS)) {
+            $latest = DatabaseBackup::latest();
+            $this->check(self::t('backup'), DatabaseBackup::isFresh(),
+                $latest ? self::t('backup_last', ['ago' => $latest->diffForHumans()]) : self::t('backup_none'), self::WARNING);
+        }
+
+        if (Modules::enabled(Modules::SITEMAP)) {
+            $disk = Storage::disk((string) config('y-site-kit.sitemap.disk', 'public'));
+            $index = trim((string) config('y-site-kit.sitemap.folder', 'sitemaps'), '/').'/sitemap-index.xml';
+            $exists = $this->passes(fn () => $disk->exists($index));
+            $this->check(self::t('sitemap'), $exists,
+                $exists ? self::t('sitemap_at', ['ago' => now()->createFromTimestamp($disk->lastModified($index))->diffForHumans()]) : self::t('sitemap_none'), self::WARNING);
+        }
+    }
+
+    private function mail(): void
+    {
+        $this->group(self::t('groups.mail'));
+
+        $mailer = (string) config('mail.default');
+        $this->check(self::t('mailer'), ! in_array($mailer, ['log', 'array'], true), "MAIL_MAILER = {$mailer}");
+        $from = (string) config('mail.from.address');
+        $this->check(self::t('sender'), filled($from) && $from !== 'hello@example.com', config('mail.from.name')." <{$from}>");
+    }
+
+    /** The kit's text - the site's own (`site-check.*` in its lang files) first. */
+    protected static function t(string $key, array $replace = []): string
+    {
+        $own = "site-check.{$key}";
+
+        return trans()->has($own) ? __($own, $replace) : __("y-site-kit::site-check.{$key}", $replace);
+    }
+}

@@ -21,7 +21,8 @@ return [
     // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern);
     // 'audit' - who changed what (AuditLog, Auditable);
     // 'backups' - nightly database backups (DatabaseBackup, backup:database);
-    // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap).
+    // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap);
+    // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks).
     'modules' => [],
 
     'scheduler' => [
