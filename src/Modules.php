@@ -27,6 +27,8 @@ final class Modules
 
     public const BACKUPS = 'backups';
 
+    public const SITEMAP = 'sitemap';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

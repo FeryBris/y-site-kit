@@ -12,3 +12,4 @@
 - Threat patterns
 - Audit log
 - Database backups
+- Sitemaps

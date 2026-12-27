@@ -20,7 +20,8 @@ return [
     // 'mail-log' - every e-mail sent (EmailLog, MailLogger);
     // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern);
     // 'audit' - who changed what (AuditLog, Auditable);
-    // 'backups' - nightly database backups (DatabaseBackup, backup:database).
+    // 'backups' - nightly database backups (DatabaseBackup, backup:database);
+    // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap).
     'modules' => [],
 
     'scheduler' => [
@@ -67,5 +68,11 @@ return [
         'keep' => (int) env('BACKUP_KEEP', 14),
         // The health status and the site check warn when the newest is older than this.
         'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 48),
+    ],
+
+    'sitemap' => [
+        // Written to this disk's folder: /sitemaps/sitemap-index.xml.
+        'disk' => 'public',
+        'folder' => 'sitemaps',
     ],
 ];
