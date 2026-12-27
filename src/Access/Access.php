@@ -18,13 +18,17 @@ use YSiteKit\Superadmin;
  *   ],
  *   'routes' => ['admin.articles.*' => 'content.manage', 'admin.system.*' => Access::SUPERADMIN, ...],
  *
- * `routes`: admin route-name patterns (Str::is), first match wins; a
+ * Entering the admin takes `access-admin` (Access::ENTRY) - members may
+ * hold website permissions without it. `routes`: admin route-name patterns (Str::is), first match wins; a
  * permission, a list (any one of them), null (any admin) or SUPERADMIN
  * (404 for the rest). A route no pattern matches is denied to all but
  * superadmins. Superadmins (`users.is_superadmin`) may do everything.
  */
 final class Access
 {
+    /** The permission that lets a user into the admin at all (owner, 2026-12-27: the same in every site). */
+    public const ENTRY = 'access-admin';
+
     /** A route for superadmins only - no role can grant it. */
     public const SUPERADMIN = '__superadmin__';
 
@@ -37,7 +41,7 @@ final class Access
     {
         self::syncIfChanged();
 
-        if (! $user || ! method_exists($user, 'hasAnyPermission') || ! $user->hasAnyPermission()) {
+        if (! $user || ! method_exists($user, 'canEnterAdmin') || ! $user->canEnterAdmin()) {
             return false;
         }
 
@@ -127,6 +131,9 @@ final class Access
         $permissionModel = self::permissionModel();
         $roleModel = self::roleModel();
         $names = array_keys(self::labels());
+        if (! in_array(self::ENTRY, $names, true)) {
+            throw new \RuntimeException('The permission config must list '.self::ENTRY.' - entering the admin.');
+        }
 
         return DB::transaction(function () use ($permissionModel, $roleModel, $names) {
             $added = 0;

@@ -40,7 +40,13 @@ trait HasRoles
         return Superadmin::is($this) || in_array($permission, $this->permissionNames(), true);
     }
 
-    /** Holds at least one permission - may enter the admin. A role without permissions (member, student) doesn't. */
+    /** May enter the admin: a superadmin, or a role with `access-admin` (Access::ENTRY). */
+    public function canEnterAdmin(): bool
+    {
+        return $this->hasPermission(Access::ENTRY);
+    }
+
+    /** Holds at least one permission (also website-only ones) - not the admin's entry: canEnterAdmin(). */
     public function hasAnyPermission(): bool
     {
         return Superadmin::is($this) || $this->permissionNames() !== [];

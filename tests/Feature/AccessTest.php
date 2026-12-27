@@ -26,6 +26,7 @@ beforeEach(function () {
                 'admin' => ['label' => 'Administrátor', 'permissions' => '*'],
                 'editor' => ['label' => 'Redaktor', 'description' => 'Obsah webu', 'permissions' => ['access-admin', 'content.manage']],
                 'member' => ['label' => 'Člen'],
+                'content' => ['label' => 'Bez vstupu', 'permissions' => ['content.manage']],
             ],
             'routes' => [
                 'admin.dashboard' => null,
@@ -51,6 +52,9 @@ it('syncs the permissions and the built-in roles from the config', function () {
         ->and(Role::query()->where('name', 'admin')->first()->permissions)->toHaveCount(3)
         ->and(Role::query()->where('name', 'editor')->first()->permissions->pluck('name')->sort()->values()->all())->toBe(['access-admin', 'content.manage'])
         ->and(Role::query()->where('name', 'member')->first()->permissions)->toBeEmpty();
+
+    config(['permissions.permissions' => ['content.manage' => 'Obsah']]);
+    expect(fn () => Access::sync())->toThrow(RuntimeException::class);
 });
 
 it('keeps an admin\'s changes to a role, gives * roles every new permission and drops a removed one', function () {
@@ -77,6 +81,7 @@ it('decides admin routes from the map, denying an unmapped one and the superadmi
         ->and(Access::allows($editor, 'admin.system.index'))->toBeFalse()
         ->and(Access::allows($editor, 'admin.unknown'))->toBeFalse()
         ->and(Access::allows($member, 'admin.dashboard'))->toBeFalse()
+        ->and(Access::allows(($this->make)(['content']), 'admin.articles.edit'))->toBeFalse() // a permission, but no entry
         ->and(Access::allows(null, 'admin.dashboard'))->toBeFalse()
         ->and(Access::allows($super, 'admin.system.index'))->toBeTrue()
         ->and(Access::allows($super, 'admin.unknown'))->toBeTrue()
@@ -99,6 +104,8 @@ it('answers plain abilities through roles, a superadmin everything, and labels r
     expect(Gate::forUser($editor)->allows('content.manage'))->toBeTrue()
         ->and(Gate::forUser($editor)->allows('users.manage'))->toBeFalse()
         ->and($member->hasAnyPermission())->toBeFalse()
+        ->and($member->canEnterAdmin())->toBeFalse()
+        ->and($editor->canEnterAdmin())->toBeTrue()
         ->and($member->hasRole('member'))->toBeTrue()
         ->and(($this->make)([], true)->hasRole('member'))->toBeTrue()
         ->and(($this->make)([], true)->hasAssignedRole('member'))->toBeFalse()
