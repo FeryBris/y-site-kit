@@ -31,6 +31,18 @@ class ErrorLog extends Model
         'resolved_at',
     ];
 
+    /**
+     * Deletes resolved errors after `errors.resolved_days` and any quiet for
+     * `errors.quiet_days`; returns how many.
+     */
+    public static function pruneOld(): int
+    {
+        return static::query()
+            ->where(fn ($q) => $q->where('resolved_at', '<', now()->subDays((int) config('y-site-kit.errors.resolved_days', 30)))
+                ->orWhere('last_seen_at', '<', now()->subDays((int) config('y-site-kit.errors.quiet_days', 90))))
+            ->delete();
+    }
+
     protected function casts(): array
     {
         return [

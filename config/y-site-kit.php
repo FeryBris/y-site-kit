@@ -45,6 +45,9 @@ return [
         'notification' => null,
         // Query parameters left out of the stored URL (secrets).
         'hidden_query' => ['key'],
+        // ErrorLog::pruneOld(): resolved errors after this many days, any after this many quiet ones.
+        'resolved_days' => 30,
+        'quiet_days' => 90,
     ],
 
     'page_views' => [

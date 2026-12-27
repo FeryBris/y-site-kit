@@ -111,3 +111,17 @@ it('has no recipients until the site gives them', function () {
 
     expect(ErrorReporter::recipients())->toBe([]);
 });
+
+it('prunes resolved errors after 30 days and quiet ones after 90', function () {
+    // Three lines - one row per place the error comes from.
+    ErrorReporter::record(new RuntimeException('Broken 1'));
+    ErrorReporter::record(new RuntimeException('Broken 2'));
+    ErrorReporter::record(new RuntimeException('Broken 3'));
+    [$resolvedLongAgo, $quiet, $fresh] = ErrorLog::orderBy('id')->get()->all();
+    $resolvedLongAgo->forceFill(['resolved_at' => now()->subDays(31)])->save();
+    $quiet->forceFill(['last_seen_at' => now()->subDays(91)])->save();
+    $fresh->forceFill(['resolved_at' => now()->subDays(29)])->save();
+
+    expect(ErrorLog::pruneOld())->toBe(2)
+        ->and(ErrorLog::pluck('id')->all())->toBe([$fresh->id]);
+});
