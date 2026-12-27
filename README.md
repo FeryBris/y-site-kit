@@ -7,3 +7,4 @@
 - Redirects
 - Maintenance switch
 - Weak-password list
+- Log in as another user

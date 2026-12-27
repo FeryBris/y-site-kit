@@ -3,9 +3,9 @@
 namespace YSiteKit\PageViews;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Database\Eloquent\MissingAttributeException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use YSiteKit\Superadmin;
 
 /**
  * The visits left out of the page views: a superadmin's (users.is_superadmin),
@@ -20,12 +20,7 @@ final class StaffVisits
     /** A user without the column (or loaded without it) is a visitor - never an error. */
     public static function isStaffUser(?Authenticatable $user): bool
     {
-        try {
-            return (bool) $user?->is_superadmin;
-        } catch (MissingAttributeException) {
-            // Eloquent's strict mode (preventAccessingMissingAttributes).
-            return false;
-        }
+        return Superadmin::is($user);
     }
 
     /** Is this request one of the staff's? A superadmin's marks the device. */

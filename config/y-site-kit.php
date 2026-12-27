@@ -15,7 +15,8 @@ return [
     // 'redirects' - old addresses to new ones on a 404 (Redirects, UrlRedirect);
     // 'maintenance' - the admin's switch (Maintenance) and the bypass link
     //                 carrying a page (PreventRequestsDuringMaintenance);
-    // 'weak-passwords' - the too-common passwords (WeakPassword, NotWeakPassword).
+    // 'weak-passwords' - the too-common passwords (WeakPassword, NotWeakPassword);
+    // 'impersonation' - a superadmin signed in as another user (Impersonation).
     'modules' => [],
 
     'scheduler' => [
