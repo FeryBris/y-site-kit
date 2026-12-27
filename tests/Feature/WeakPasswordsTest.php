@@ -48,3 +48,10 @@ it('adds only the missing ones again, keeping the site\'s own', function () {
         ->and(WeakPassword::isWeak('tjol2027'))->toBeTrue()
         ->and(WeakPassword::count())->toBe(count(WeakPassword::defaults()) + 1);
 });
+
+it('uses the site\'s own text when it has one', function () {
+    app('translator')->addLines(['messages.auth.weak_password' => 'Vlastný text.'], 'sk');
+
+    $errors = Validator::make(['password' => 'heslo123'], ['password' => [new NotWeakPassword]])->errors();
+    expect($errors->first('password'))->toBe('Vlastný text.');
+});
