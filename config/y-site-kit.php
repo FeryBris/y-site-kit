@@ -18,7 +18,8 @@ return [
     // 'weak-passwords' - the too-common passwords (WeakPassword, NotWeakPassword);
     // 'impersonation' - a superadmin signed in as another user (Impersonation);
     // 'mail-log' - every e-mail sent (EmailLog, MailLogger);
-    // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern).
+    // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern);
+    // 'audit' - who changed what (AuditLog, Auditable).
     'modules' => [],
 
     'scheduler' => [
@@ -51,5 +52,10 @@ return [
     'mail_log' => [
         // EmailLog::pruneOld() deletes the entries older than this.
         'retention_months' => (int) env('MAIL_LOG_RETENTION_MONTHS', 12),
+    ],
+
+    'audit_log' => [
+        // AuditLog::pruneOld() deletes the entries older than this.
+        'retention_months' => (int) env('AUDIT_LOG_RETENTION_MONTHS', 12),
     ],
 ];

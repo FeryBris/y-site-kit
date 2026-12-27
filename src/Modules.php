@@ -23,6 +23,8 @@ final class Modules
 
     public const THREATS = 'threats';
 
+    public const AUDIT = 'audit';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

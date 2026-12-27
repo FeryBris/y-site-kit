@@ -10,3 +10,4 @@
 - Log in as another user
 - Sent e-mails log
 - Threat patterns
+- Audit log
