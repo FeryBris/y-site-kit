@@ -22,7 +22,8 @@ return [
     // 'audit' - who changed what (AuditLog, Auditable);
     // 'backups' - nightly database backups (DatabaseBackup, backup:database);
     // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap);
-    // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks).
+    // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks);
+    // 'test-plan' - the manual test plan's outcomes (TestPlan, TestPlanResult).
     'modules' => [],
 
     'scheduler' => [

@@ -14,3 +14,4 @@
 - Database backups
 - Sitemaps
 - Site check (server part)
+- Test plan
