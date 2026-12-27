@@ -12,6 +12,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Access\SyncAccess;
 use YSiteKit\Audit\AuditLog;
@@ -21,6 +22,7 @@ use YSiteKit\Health\SiteStatus;
 use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Impersonation\ImpersonationStarted;
 use YSiteKit\Languages\LocaleDomains;
+use YSiteKit\Languages\LocalizedPaths;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 use YSiteKit\Queue\QueueRunStats;
@@ -70,6 +72,12 @@ class YSiteKitServiceProvider extends ServiceProvider
 
         // The languages module: links built after a locale change point to its domain.
         Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => Modules::enabled(Modules::LANGUAGES) ? LocaleDomains::useRootFor($event->locale) : null);
+        // ...and in its words (/galerie for /galeria on the Czech domain).
+        if (Modules::enabled(Modules::LANGUAGES)) {
+            URL::formatPathUsing(fn (string $path) => LocalizedPaths::appliesTo(app()->getLocale())
+                ? LocalizedPaths::toLanguage($path, app()->getLocale())
+                : $path);
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, SyncAccess::class]);

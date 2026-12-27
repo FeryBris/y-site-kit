@@ -5,6 +5,7 @@ use YSiteKit\Languages\Language;
 use YSiteKit\Languages\LocaleDomains;
 use YSiteKit\Languages\LocalizedPaths;
 use YSiteKit\Languages\SetLocale;
+use YSiteKit\YSiteKitServiceProvider;
 
 beforeEach(function () {
     (require __DIR__.'/../../database/migrations/create_languages_table.php')->up();
@@ -78,4 +79,16 @@ it('gives Carbon the base of a private-use code', function () {
     config(['y-site-kit.languages.carbon_aliases' => ['cs-x-wow' => 'cs']]);
 
     expect(Language::carbonLocale('cs-x-wow'))->toBe('cs')->and(Language::carbonLocale('sk'))->toBe('sk');
+});
+
+it('builds links in the language\'s words on its domain', function () {
+    config([
+        'y-site-kit.languages.domains' => 'sk=https://example.sk,cs=https://example.cz',
+        'y-site-kit.languages.paths' => ['cs' => ['galeria' => 'galerie']],
+    ]);
+    (new YSiteKitServiceProvider(app()))->boot();
+
+    app()->setLocale('cs');
+
+    expect(route('web.gallery', 'leto'))->toBe('https://example.cz/galerie/leto');
 });
