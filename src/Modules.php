@@ -39,6 +39,10 @@ final class Modules
 
     public const QUEUE = 'queue';
 
+    public const ACCESS = 'access';
+
+    public const LANGUAGES = 'languages';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

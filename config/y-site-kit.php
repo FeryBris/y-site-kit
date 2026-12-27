@@ -27,8 +27,35 @@ return [
     // 'privacy' - erasing a person's data on request (DataEraser, DataErasure);
     // 'two-factor' - a code after the password (TwoFactor, Totp);
     // 'queue' - /run-schedule for the host's cron and the queue's numbers
-    //           (RunQueueController, QueueRunStats, QueueJobs, QueuedEmails).
+    //           (RunQueueController, QueueRunStats, QueueJobs, QueuedEmails);
+    // 'access' - roles and permissions from the site's permission config
+    //            (Access, HasRoles, Role, Permission, access:sync);
+    // 'languages' - the site's languages, the request's language, one domain
+    //               per language (Language, SetLocale, LocaleDomains, LocalizedPaths).
     'modules' => [],
+
+    'access' => [
+        // The site's config file with `permissions`, `roles` and `routes`.
+        'config' => 'permissions',
+        // The site's models (default: App\Models\Role / Permission when they exist).
+        'role_model' => null,
+        'permission_model' => null,
+    ],
+
+    'languages' => [
+        // The site's model (default: App\Models\Language when it exists).
+        'model' => null,
+        // One domain per language: "sk=https://example.sk,cs=https://example.cz".
+        'domains' => env('LOCALE_DOMAINS', ''),
+        // A language's own words in addresses: ['cs' => ['galeria' => 'galerie']].
+        'paths' => [],
+        // A browser language served by a close one: ['sk' => 'cs'].
+        'browser_aliases' => [],
+        // A site code Carbon / ICU don't know, as their base: ['cs-x-wow' => 'cs'].
+        'carbon_aliases' => [],
+        // The cookie keeping the visitor's choice.
+        'cookie' => 'active_language',
+    ],
 
     'scheduler' => [
         // Where the heartbeat and the tasks' last runs are kept (files, so a
