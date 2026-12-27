@@ -44,15 +44,17 @@ final class WorkerHeartbeat
     /** Seen once, then not for `worker_stale_minutes` (0 = never stale). */
     public static function isStale(): bool
     {
-        $minutes = (int) config('y-site-kit.queue.worker_stale_minutes');
+        // A site's own `queue` settings without it: the kit's default.
+        $minutes = (int) config('y-site-kit.queue.worker_stale_minutes', app()->isProduction() ? 5 : 0);
         $lastSeen = self::lastSeen();
 
         return $minutes > 0 && $lastSeen !== null && $lastSeen->lt(now()->subMinutes($minutes));
     }
 
+    /** `queue.worker` when the site sets it, else what it declares in `processes` (a 'worker' queue). */
     public static function isWorkerMode(): bool
     {
-        return (bool) config('y-site-kit.queue.worker');
+        return (bool) (config('y-site-kit.queue.worker') ?? config('y-site-kit.processes.queue') === 'worker');
     }
 
     private static function path(): string

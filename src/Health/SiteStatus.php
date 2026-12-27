@@ -61,6 +61,10 @@ abstract class SiteStatus
             $this->part('scheduler', 'scheduler', fn () => $this->schedulerPart());
         }
         $this->part('queue', 'queue', fn () => $this->queuePart());
+        if (Processes::needs(Processes::REVERB)) {
+            $reverb = Processes::reverb();
+            $this->check('reverb', $reverb['status'], $reverb['detail']);
+        }
         if (Modules::enabled(Modules::ERRORS)) {
             $this->part('errors', 'errors', fn () => $this->errorsPart());
         }
@@ -131,15 +135,26 @@ abstract class SiteStatus
         ];
     }
 
-    /** The database queue as /run-schedule works it; a site with a worker daemon reads its own. */
+    /**
+     * The database queue as /run-schedule works it; a site with a worker daemon reads its own.
+     * The `queue` check: whether what works the queue runs (Processes), when the site declares it.
+     */
     protected function queuePart(): array
     {
         $failed = DB::table('failed_jobs')->count();
         $this->check('failedJobs', $failed > 0 ? 'warning' : 'ok', $failed > 0 ? "{$failed} failed" : null);
 
+        $declared = Processes::needed()[Processes::QUEUE] ?? null;
+        if ($declared) {
+            $queue = Processes::queue($declared);
+            $this->check('queue', $queue['status'], $queue['detail']);
+        }
+
         if (WorkerHeartbeat::isWorkerMode()) {
             $lastSeen = WorkerHeartbeat::lastSeen();
-            $this->check('queue', WorkerHeartbeat::isStale() ? 'error' : 'ok', WorkerHeartbeat::isStale() ? 'worker last seen '.$lastSeen->toIso8601String() : null);
+            if (! $declared) {
+                $this->check('queue', WorkerHeartbeat::isStale() ? 'error' : 'ok', WorkerHeartbeat::isStale() ? 'worker last seen '.$lastSeen->toIso8601String() : null);
+            }
 
             return [
                 'connection' => config('queue.default'),
@@ -155,7 +170,9 @@ abstract class SiteStatus
 
         // Older than two hourly cron calls: the queue isn't being worked off.
         $isStuck = $oldestAt?->lt(now()->subHours(2)) ?? false;
-        $this->check('queue', $isStuck ? 'warning' : 'ok', $isStuck ? 'oldest job waits since '.$oldestAt->toIso8601String() : null);
+        if (! $declared) {
+            $this->check('queue', $isStuck ? 'warning' : 'ok', $isStuck ? 'oldest job waits since '.$oldestAt->toIso8601String() : null);
+        }
 
         return [
             'connection' => config('queue.default'),

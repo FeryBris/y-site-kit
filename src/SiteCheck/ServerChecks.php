@@ -2,11 +2,13 @@
 
 namespace YSiteKit\SiteCheck;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 use YSiteKit\Backups\DatabaseBackup;
+use YSiteKit\Health\Processes;
 use YSiteKit\Modules;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 use YSiteKit\TwoFactor\TwoFactor;
@@ -124,6 +126,34 @@ class ServerChecks
             $lastRun->lt(now()->subMinutes($stale)) => self::ERROR,
             default => self::OK,
         }, $lastRun ? self::t('cron_last', ['ago' => $lastRun->diffForHumans()]) : self::t('cron_never'));
+
+        // What the site declares it needs beside the cron (y-site-kit.processes).
+        foreach (Processes::check() as $process) {
+            if ($process['key'] === Processes::QUEUE) {
+                $this->result(self::t('queue', ['how' => $process['mode'] === Processes::WORKER ? 'queue:work' : '/run-schedule']), $process['status'], self::processDetail($process));
+            } elseif ($process['key'] === Processes::REVERB) {
+                $this->result(self::t('reverb'), $process['status'], self::processDetail($process));
+            }
+        }
+    }
+
+    /** @param array{key: string, mode: ?string, status: string, reason: ?string, since: ?Carbon, detail: ?string} $process */
+    private static function processDetail(array $process): ?string
+    {
+        $ago = $process['since']?->diffForHumans();
+
+        return match ($process['reason']) {
+            null => $ago ? self::t('process_last', ['ago' => $ago]) : null,
+            Processes::NEVER => self::t('worker_never'),
+            Processes::STALE => $process['key'] === Processes::QUEUE && $process['mode'] === Processes::RUN_SCHEDULE
+                ? self::t('queue_scheduler_stale')
+                : self::t('process_stale', ['ago' => $ago ?? '—']),
+            Processes::NOT_CALLED => $ago ? self::t('queue_not_called', ['ago' => $ago]) : self::t('queue_never_called'),
+            Processes::WAITING => self::t('queue_waiting', ['time' => $process['since']?->format('d.m.Y H:i') ?? '—']),
+            Processes::OFF => self::t('reverb_off', ['connection' => (string) (config('broadcasting.default') ?: '-')]),
+            Processes::DOWN => self::t('reverb_down', ['url' => Processes::reverbUrl()]),
+            default => $process['detail'],
+        };
     }
 
     private function storage(): void
