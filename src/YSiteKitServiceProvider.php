@@ -10,6 +10,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Audit\AuditLog;
+use YSiteKit\Backups\BackupDatabase;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Health\SiteStatus;
 use YSiteKit\Impersonation\Impersonation;
@@ -51,7 +52,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         Event::listen(Login::class, fn (Login $event) => $event->user instanceof Model && ! Impersonation::isSwitching() ? AuditLog::recordLogin($event->user) : null);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class]);
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
             // For a new site; one that has the table keeps its own migration.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'y-site-kit-migrations');

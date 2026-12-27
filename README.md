@@ -11,3 +11,4 @@
 - Sent e-mails log
 - Threat patterns
 - Audit log
+- Database backups

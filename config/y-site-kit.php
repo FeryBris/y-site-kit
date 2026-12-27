@@ -19,7 +19,8 @@ return [
     // 'impersonation' - a superadmin signed in as another user (Impersonation);
     // 'mail-log' - every e-mail sent (EmailLog, MailLogger);
     // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern);
-    // 'audit' - who changed what (AuditLog, Auditable).
+    // 'audit' - who changed what (AuditLog, Auditable);
+    // 'backups' - nightly database backups (DatabaseBackup, backup:database).
     'modules' => [],
 
     'scheduler' => [
@@ -57,5 +58,14 @@ return [
     'audit_log' => [
         // AuditLog::pruneOld() deletes the entries older than this.
         'retention_months' => (int) env('AUDIT_LOG_RETENTION_MONTHS', 12),
+    ],
+
+    'backups' => [
+        // Outside the public folder - backups hold personal data.
+        'path' => env('BACKUP_PATH', storage_path('app/backups')),
+        // How many backups are kept (one a night).
+        'keep' => (int) env('BACKUP_KEEP', 14),
+        // The health status and the site check warn when the newest is older than this.
+        'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 48),
     ],
 ];
