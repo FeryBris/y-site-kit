@@ -12,7 +12,7 @@ beforeEach(function () {
     $this->loadLaravelMigrations();
     $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
     $this->withoutDefer();
-    config(['y-site-kit.modules' => ['errors'], 'y-site-kit.errors.notification' => TestErrorOccurred::class]);
+    config(['y-site-kit.modules' => ['errors'], 'y-site-kit.errors.notification' => TestErrorOccurred::class, 'y-site-kit.errors.mail' => true]);
     ErrorReporter::recipientsUsing(fn () => ['owner@example.test']);
     Notification::fake();
 });
@@ -124,4 +124,13 @@ it('prunes resolved errors after 30 days and quiet ones after 90', function () {
 
     expect(ErrorLog::pruneOld())->toBe(2)
         ->and(ErrorLog::pluck('id')->all())->toBe([$fresh->id]);
+});
+
+it('mails nothing outside production unless the site says so', function () {
+    config(['y-site-kit.errors.mail' => (require __DIR__.'/../../config/y-site-kit.php')['errors']['mail']]);
+
+    ErrorReporter::record(failure());
+
+    Notification::assertNothingSent();
+    expect(ErrorLog::count())->toBe(1);
 });

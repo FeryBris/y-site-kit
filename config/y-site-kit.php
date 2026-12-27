@@ -68,8 +68,9 @@ return [
 
     'errors' => [
         'enabled' => true,
-        // E-mail a new or returning error, at most once per error per hour.
-        'mail' => true,
+        // E-mail a new or returning error, at most once per error per hour -
+        // by default only from production, never a developer's machine.
+        'mail' => env('APP_ENV') === 'production',
         // The mail: a Notification class taking the ErrorLog; null = no mail.
         'notification' => null,
         // Query parameters left out of the stored URL (secrets).
