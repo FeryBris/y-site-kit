@@ -65,8 +65,8 @@ class YSiteKitServiceProvider extends ServiceProvider
         // The queue module: jobs done / given up per day - not the sync queue
         // (tests, local), whose jobs run inside the request.
         Event::listen(JobProcessed::class, fn (JobProcessed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' && ! $event->job->hasFailed() ? QueueRunStats::jobProcessed() : null);
-        // A worker daemon's heartbeat (worker mode) - every loop of queue:work.
-        Event::listen(Looping::class, fn (Looping $event) => Modules::enabled(Modules::QUEUE) && WorkerHeartbeat::isWorkerMode() ? WorkerHeartbeat::beat($event->connectionName, $event->queue) : null);
+        // A worker daemon's heartbeat (worker mode, or a declared worker) - every loop of queue:work.
+        Event::listen(Looping::class, fn (Looping $event) => Modules::enabled(Modules::QUEUE) && WorkerHeartbeat::isWatched() ? WorkerHeartbeat::beat($event->connectionName, $event->queue) : null);
         Event::listen(JobFailed::class, fn (JobFailed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? QueueRunStats::jobFailed() : null);
 
         // The access module: a plain ability (`content.manage`, a menu's `can`)

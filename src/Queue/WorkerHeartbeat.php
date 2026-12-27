@@ -51,10 +51,19 @@ final class WorkerHeartbeat
         return $minutes > 0 && $lastSeen !== null && $lastSeen->lt(now()->subMinutes($minutes));
     }
 
-    /** `queue.worker` when the site sets it, else what it declares in `processes` (a 'worker' queue). */
     public static function isWorkerMode(): bool
     {
-        return (bool) (config('y-site-kit.queue.worker') ?? config('y-site-kit.processes.queue') === 'worker');
+        return (bool) config('y-site-kit.queue.worker');
+    }
+
+    /**
+     * The heartbeat is kept: worker mode, or a site whose database queue a
+     * worker daemon works while the status reads the jobs table
+     * (`processes.queue` = 'worker').
+     */
+    public static function isWatched(): bool
+    {
+        return self::isWorkerMode() || config('y-site-kit.processes.queue') === 'worker';
     }
 
     private static function path(): string

@@ -112,9 +112,10 @@ it('says the queue stopped with the scheduler, and warns about a job waiting too
     expect(process('queue')['status'])->toBe('ok');
 });
 
-it('reads a declared worker by its heartbeat - worker mode without queue.worker', function () {
-    config(['y-site-kit.processes' => ['queue' => 'worker'], 'y-site-kit.queue.worker' => null]);
-    expect(WorkerHeartbeat::isWorkerMode())->toBeTrue()
+it('reads a declared worker by its heartbeat - kept without worker mode', function () {
+    config(['y-site-kit.processes' => ['queue' => 'worker'], 'y-site-kit.queue.worker' => false]);
+    expect(WorkerHeartbeat::isWorkerMode())->toBeFalse()
+        ->and(WorkerHeartbeat::isWatched())->toBeTrue()
         ->and(process('queue'))->toMatchArray(['mode' => 'worker', 'status' => 'warning', 'reason' => Processes::NEVER]);
 
     event(new Looping('database', 'default,media'));
@@ -122,10 +123,12 @@ it('reads a declared worker by its heartbeat - worker mode without queue.worker'
 
     touch($this->state.'/queue-worker-heartbeat', now()->subMinutes(10)->getTimestamp());
     expect(process('queue'))->toMatchArray(['status' => 'error', 'reason' => Processes::STALE]);
+});
 
-    // queue.worker set by the site wins.
-    config(['y-site-kit.queue.worker' => false]);
-    expect(WorkerHeartbeat::isWorkerMode())->toBeFalse();
+it('does not flag a worker that never ran where it is not watched', function () {
+    config(['y-site-kit.processes' => ['queue' => 'worker'], 'y-site-kit.queue.worker_stale_minutes' => 0]);
+
+    expect(process('queue'))->toMatchArray(['status' => 'ok', 'reason' => null]);
 });
 
 it('asks the Reverb server where it listens, briefly cached', function () {

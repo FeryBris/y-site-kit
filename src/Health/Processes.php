@@ -162,13 +162,15 @@ final class Processes
         }
     }
 
-    /** A queue:work daemon: its heartbeat (worker mode), then a job waiting too long. */
+    /** A queue:work daemon: its heartbeat, then a job waiting too long. */
     private static function worker(): array
     {
         $lastSeen = WorkerHeartbeat::lastSeen();
+        // Watched (production by default): a worker that never looped is worth a look.
+        $isWatched = (int) config('y-site-kit.queue.worker_stale_minutes', app()->isProduction() ? 5 : 0) > 0;
 
         return match (true) {
-            $lastSeen === null => self::result(self::QUEUE, self::WORKER, 'warning', self::NEVER, null, 'the queue worker has not run yet'),
+            $lastSeen === null && $isWatched => self::result(self::QUEUE, self::WORKER, 'warning', self::NEVER, null, 'the queue worker has not run yet'),
             WorkerHeartbeat::isStale() => self::result(self::QUEUE, self::WORKER, 'error', self::STALE, $lastSeen, 'worker last seen '.$lastSeen->toIso8601String()),
             default => self::waiting(self::WORKER, $lastSeen),
         };

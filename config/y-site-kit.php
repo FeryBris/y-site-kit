@@ -137,8 +137,7 @@ return [
         // true: a queue worker daemon (queue:work, e.g. on Redis) works the
         // queue - /run-schedule only runs the scheduler, the status asks the
         // worker's heartbeat and the queues' sizes instead of the jobs table.
-        // Unset (null): true when `processes` declares a 'worker' queue.
-        'worker' => env('QUEUE_WORKER'),
+        'worker' => (bool) env('QUEUE_WORKER', false),
         // The queues counted for the status (worker mode).
         'queues' => array_filter(explode(',', (string) env('QUEUE_NAMES', 'default'))),
         // Worker mode: an error when the worker hasn't looped for this many minutes (0 = off).
@@ -152,7 +151,7 @@ return [
     // 'scheduler' => true - schedule:run every minute (the host's cron calling
     //                /run-schedule, or Ploi's Scheduler);
     // 'queue' => 'run-schedule' (worked by /run-schedule) or 'worker' (a
-    //            queue:work daemon - worker mode, unless queue.worker says otherwise);
+    //            queue:work daemon: its heartbeat is kept, worker mode or not);
     // 'reverb' => true - the Reverb server (php artisan reverb:start).
     // Empty: nothing declared, only the scheduler and queue checks as before.
     'processes' => [],
