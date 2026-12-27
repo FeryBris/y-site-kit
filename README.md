@@ -15,3 +15,4 @@
 - Sitemaps
 - Site check (server part)
 - Test plan
+- Personal data erasure

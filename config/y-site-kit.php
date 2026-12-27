@@ -23,7 +23,8 @@ return [
     // 'backups' - nightly database backups (DatabaseBackup, backup:database);
     // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap);
     // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks);
-    // 'test-plan' - the manual test plan's outcomes (TestPlan, TestPlanResult).
+    // 'test-plan' - the manual test plan's outcomes (TestPlan, TestPlanResult);
+    // 'privacy' - erasing a person's data on request (DataEraser, DataErasure).
     'modules' => [],
 
     'scheduler' => [
@@ -76,5 +77,10 @@ return [
         // Written to this disk's folder: /sitemaps/sitemap-index.xml.
         'disk' => 'public',
         'folder' => 'sitemaps',
+    ],
+
+    'privacy' => [
+        // The confirmation e-mail after an erasure (a Notification class, no arguments); null sends none.
+        'notification' => null,
     ],
 ];

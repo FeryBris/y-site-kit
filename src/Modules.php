@@ -33,6 +33,8 @@ final class Modules
 
     public const TEST_PLAN = 'test-plan';
 
+    public const PRIVACY = 'privacy';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
