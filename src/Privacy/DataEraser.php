@@ -27,6 +27,8 @@ final class DataEraser
 
     private static ?Closure $locale = null;
 
+    private static ?Closure $notifiables = null;
+
     /**
      * The site's data. $count(ErasureScope): int for the preview and summary
      * (null: not counted, e.g. the account's own rows), $erase(ErasureScope)
@@ -44,10 +46,21 @@ final class DataEraser
         self::$locale = $locale;
     }
 
+    /**
+     * Other records of the person that e-mails go to (bookings, registrations...):
+     * $notifiables(ErasureScope) returns [morph class => list of ids]; the e-mails
+     * sent to them count and go with the person's.
+     */
+    public static function notifiablesUsing(?Closure $notifiables): void
+    {
+        self::$notifiables = $notifiables;
+    }
+
     public static function forgetParts(): void
     {
         self::$parts = [];
         self::$locale = null;
+        self::$notifiables = null;
     }
 
     /** What name anonymized rows show. */
@@ -129,13 +142,18 @@ final class DataEraser
         }
 
         $userId = $scope->userId();
+        $notifiables = array_filter(self::$notifiables && ($scope->user || $scope->emails) ? (self::$notifiables)($scope) : []);
+        if ($userId !== null) {
+            $notifiables[$scope->user->getMorphClass()] = [$userId];
+        }
 
-        return DB::table('email_logs')->where(fn (Builder $query) => $query
-            ->when($scope->emails, fn (Builder $query) => $query->orWhereIn(DB::raw('LOWER(`to`)'), $scope->emails))
-            ->when($userId !== null, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
-                ->where('notifiable_type', $scope->user->getMorphClass())
-                ->where('notifiable_id', $userId)))
-            ->when($userId === null && ! $scope->emails, fn (Builder $query) => $query->whereRaw('1 = 0')));
+        return DB::table('email_logs')->where(function (Builder $query) use ($scope, $notifiables) {
+            $query->when($scope->emails, fn (Builder $query) => $query->orWhereIn(DB::raw('LOWER(`to`)'), $scope->emails));
+            foreach ($notifiables as $type => $ids) {
+                $query->orWhere(fn (Builder $query) => $query->where('notifiable_type', $type)->whereIn('notifiable_id', $ids));
+            }
+            $query->when($notifiables === [] && ! $scope->emails, fn (Builder $query) => $query->whereRaw('1 = 0'));
+        });
     }
 
     /** Entries about the person go (their old values keep the data); what they did as an admin stays, without who. */

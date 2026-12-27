@@ -87,6 +87,18 @@ it('previews and erases the kit\'s data and the site\'s parts, and records it', 
     expect($this->afterRan)->toBeTrue();
 });
 
+it('counts and erases the e-mails sent to the site\'s other records of the person', function () {
+    Notification::fake();
+    DB::table('email_logs')->insert(['to' => 'stara@example.test', 'subject' => 'C', 'notification_class' => 'x', 'channel' => 'mail', 'sent_at' => now(), 'notifiable_type' => 'Booking', 'notifiable_id' => 7]);
+    DataEraser::notifiablesUsing(fn (ErasureScope $scope) => ['Booking' => [7]]);
+
+    expect(DataEraser::preview($this->user)['emailLogs'])->toBe(2);
+
+    DataEraser::erase($this->user, null, DataErasure::REASON_ADMIN);
+
+    expect(DB::table('email_logs')->pluck('to')->all())->toBe(['iny@example.test']);
+});
+
 it('erases by e-mail alone, without an account', function () {
     Notification::fake();
 
