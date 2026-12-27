@@ -208,7 +208,12 @@ class TwoFactor
     {
         $uri = Totp::uri((string) $user->two_factor_secret, $user->email, (string) config('app.name'));
 
-        return (new Builder(writer: new SvgWriter, data: $uri, size: 200, margin: 0))->build()->getString();
+        // endroid/qr-code 6 takes the options in the constructor; 5 (PHP 8.3 hosts) is fluent.
+        $builder = method_exists(Builder::class, 'create')
+            ? Builder::create()->writer(new SvgWriter)->data($uri)->size(200)->margin(0)
+            : new Builder(writer: new SvgWriter, data: $uri, size: 200, margin: 0);
+
+        return $builder->build()->getString();
     }
 
     public function trustBrowser(Model $user): void
