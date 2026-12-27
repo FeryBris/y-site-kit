@@ -6,3 +6,4 @@
 - Page views
 - Redirects
 - Maintenance switch
+- Weak-password list

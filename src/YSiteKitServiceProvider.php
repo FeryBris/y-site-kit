@@ -31,6 +31,8 @@ class YSiteKitServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
+
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class]);
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
