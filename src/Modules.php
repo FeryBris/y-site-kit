@@ -13,6 +13,8 @@ final class Modules
 
     public const REDIRECTS = 'redirects';
 
+    public const MAINTENANCE = 'maintenance';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

@@ -2,9 +2,11 @@
 
 namespace YSiteKit;
 
+use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Health\SiteStatus;
+use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -20,6 +22,11 @@ class YSiteKitServiceProvider extends ServiceProvider
         $this->app->bind(SiteStatus::class, fn ($app) => $app->make(
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
         ));
+
+        // With the maintenance module, the kit's middleware in Laravel's place.
+        $this->app->bind(FrameworkMaintenance::class, fn ($app) => Modules::enabled(Modules::MAINTENANCE)
+            ? $app->make(PreventRequestsDuringMaintenance::class)
+            : $app->build(FrameworkMaintenance::class));
     }
 
     public function boot(): void
