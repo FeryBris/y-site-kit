@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -118,4 +119,18 @@ it('leaves abilities alone while the module is off', function () {
 
     expect(Gate::forUser(($this->make)(['editor']))->allows('content.manage'))->toBeFalse();
     $this->artisan('access:sync')->expectsOutputToContain('off')->assertSuccessful();
+});
+
+it('syncs on the first admin request after the config changed, outside tests', function () {
+    app()->detectEnvironment(fn () => 'production');
+    $reset = fn () => (fn () => self::$checked = false)->bindTo(null, Access::class)();
+    $reset();
+    config(['permissions.permissions' => [...config('permissions.permissions'), 'audit.view' => 'Záznam']]);
+
+    Access::allows(null, 'admin.dashboard');
+
+    app()->detectEnvironment(fn () => 'testing');
+
+    expect(Permission::query()->where('name', 'audit.view')->exists())->toBeTrue()
+        ->and(Cache::get('y-site-kit:access-sync'))->not->toBeNull();
 });

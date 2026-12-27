@@ -2,6 +2,7 @@
 
 namespace YSiteKit\Access;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use YSiteKit\Superadmin;
@@ -29,9 +30,13 @@ final class Access
 
     private const UNMAPPED = '__unmapped__';
 
+    private static bool $checked = false;
+
     /** Can this user open the admin route? */
     public static function allows(mixed $user, string $routeName): bool
     {
+        self::syncIfChanged();
+
         if (! $user || ! method_exists($user, 'hasAnyPermission') || ! $user->hasAnyPermission()) {
             return false;
         }
@@ -148,6 +153,25 @@ final class Access
 
             return ['permissionsAdded' => $added, 'permissionsRemoved' => $removed, 'rolesAdded' => $rolesAdded];
         });
+    }
+
+    /**
+     * Sync once the config changed - the first admin request after a deploy
+     * does it (the cache is cleared on deploy), so no deploy step is needed.
+     * Not in tests: they set up their own roles.
+     */
+    public static function syncIfChanged(): void
+    {
+        if (self::$checked || app()->runningUnitTests()) {
+            return;
+        }
+        self::$checked = true;
+
+        $hash = md5((string) json_encode([self::labels(), self::roles()]));
+        if (Cache::get('y-site-kit:access-sync') !== $hash) {
+            self::sync();
+            Cache::forever('y-site-kit:access-sync', $hash);
+        }
     }
 
     /** @return class-string<Role> */
