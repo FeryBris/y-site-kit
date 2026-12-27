@@ -9,7 +9,8 @@ use Laravel\Reverb\ReverbServiceProvider;
  * The shared features this project has, as the acronyms the hub knows
  * (fery/hub config/hub.php > features) - in /health/status, so the hub's
  * Projects & rules table stays true. Worked out from the routes and a few
- * files only: no scan of the code.
+ * files only: no scan of the code. A feature the site has switched off in
+ * its config/features.php (the same list its Systém page shows) is left out.
  */
 final class SiteFeatures
 {
@@ -44,6 +45,15 @@ final class SiteFeatures
         'RSS' => '/feed/',
         'CON' => '/^web\.contact\./',
         'PUSH' => '/^web\.push\./',
+    ];
+
+    /** Acronym => its switch in the site's config/features.php. */
+    private const BY_SWITCH = [
+        '2FA' => 'two_factor',
+        'CTE' => 'edit_mode',
+        'DOC' => 'help_pages',
+        'ERR' => 'error_monitoring',
+        'PV' => 'page_views',
     ];
 
     /** @return list<string> sorted */
@@ -81,6 +91,13 @@ final class SiteFeatures
                 $features[] = $key;
             }
         }
+
+        // Switched off in config/features.php: the code is there, the feature isn't on.
+        $switches = (array) config('features', []);
+        $features = array_values(array_filter(
+            $features,
+            fn (string $key) => ! isset(self::BY_SWITCH[$key]) || ! array_key_exists(self::BY_SWITCH[$key], $switches) || (bool) $switches[self::BY_SWITCH[$key]],
+        ));
 
         sort($features);
 
