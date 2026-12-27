@@ -9,6 +9,7 @@ use Throwable;
 use YSiteKit\Backups\DatabaseBackup;
 use YSiteKit\Modules;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
+use YSiteKit\TwoFactor\TwoFactor;
 
 /**
  * Kontrola webu's server part: what every site checks, in the same groups
@@ -97,6 +98,9 @@ class ServerChecks
         $this->check(self::t('url'), str_starts_with($url, 'https://') && $url === request()->getSchemeAndHttpHost(),
             self::t('url_detail', ['url' => config('app.url'), 'host' => request()->getSchemeAndHttpHost()]), self::WARNING);
         $this->check(self::t('secure_cookies'), (bool) config('session.secure'), 'SESSION_SECURE_COOKIE=true', self::WARNING);
+        if (Modules::enabled(Modules::TWO_FACTOR)) {
+            $this->check(self::t('two_factor'), TwoFactor::isOn(), TwoFactor::isOn() ? null : self::t('two_factor_off'), self::WARNING);
+        }
         $this->check(self::t('database'), $this->passes(fn () => DB::select('select 1')));
         $this->check(self::t('cache'), $this->passes(function () {
             Cache::put('site-check', $value = (string) microtime(true), 60);

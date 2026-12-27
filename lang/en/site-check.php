@@ -12,6 +12,8 @@ return [
     'debug_on' => 'APP_DEBUG is on - visitors would see the details of an error',
     'url' => 'Site address',
     'url_detail' => 'APP_URL = :url, opened on :host',
+    'two_factor' => 'Two-factor login',
+    'two_factor_off' => 'Off (TWO_FACTOR_ENABLED=false) - login is by password only, superadmins too',
     'secure_cookies' => 'Cookies over HTTPS only',
     'database' => 'Database',
     'cache' => 'Cache',

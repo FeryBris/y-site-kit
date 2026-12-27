@@ -12,6 +12,8 @@ return [
     'debug_on' => 'APP_DEBUG je zapnuté - návštevníci by pri chybe videli detaily',
     'url' => 'Adresa webu',
     'url_detail' => 'APP_URL = :url, otvorené na :host',
+    'two_factor' => 'Dvojfázové prihlásenie',
+    'two_factor_off' => 'Vypnuté (TWO_FACTOR_ENABLED=false) - prihlásenie je len heslom, aj pre superadminov',
     'secure_cookies' => 'Cookies len cez HTTPS',
     'database' => 'Databáza',
     'cache' => 'Cache',

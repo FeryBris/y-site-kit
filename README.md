@@ -16,3 +16,4 @@
 - Site check (server part)
 - Test plan
 - Personal data erasure
+- Two-factor login

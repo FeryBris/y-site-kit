@@ -24,7 +24,8 @@ return [
     // 'sitemap' - writing the sitemaps the site's sitemap:generate collects (Sitemap);
     // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks);
     // 'test-plan' - the manual test plan's outcomes (TestPlan, TestPlanResult);
-    // 'privacy' - erasing a person's data on request (DataEraser, DataErasure).
+    // 'privacy' - erasing a person's data on request (DataEraser, DataErasure);
+    // 'two-factor' - a code after the password (TwoFactor, Totp).
     'modules' => [],
 
     'scheduler' => [
@@ -81,6 +82,14 @@ return [
 
     'privacy' => [
         // The confirmation e-mail after an erasure (a Notification class, no arguments); null sends none.
+        'notification' => null,
+    ],
+
+    'two_factor' => [
+        // false turns it off for a while: no code at login, superadmins aren't
+        // sent to set it up; each user's set-up stays.
+        'enabled' => (bool) env('TWO_FACTOR_ENABLED', true),
+        // The e-mail with a code (a Notification class taking the code).
         'notification' => null,
     ],
 ];
