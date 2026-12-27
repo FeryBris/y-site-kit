@@ -3,9 +3,13 @@
 namespace YSiteKit;
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Health\SiteStatus;
+use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 
 /**
@@ -32,6 +36,10 @@ class YSiteKitServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
+
+        // The mail-log module: checked when an e-mail goes, not at boot.
+        Event::listen(NotificationSent::class, fn (NotificationSent $event) => Modules::enabled(Modules::MAIL_LOG) ? MailLogger::notificationSent($event) : null);
+        Event::listen(MessageSent::class, fn (MessageSent $event) => Modules::enabled(Modules::MAIL_LOG) ? MailLogger::messageSent($event) : null);
 
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class]);

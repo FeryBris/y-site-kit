@@ -16,7 +16,8 @@ return [
     // 'maintenance' - the admin's switch (Maintenance) and the bypass link
     //                 carrying a page (PreventRequestsDuringMaintenance);
     // 'weak-passwords' - the too-common passwords (WeakPassword, NotWeakPassword);
-    // 'impersonation' - a superadmin signed in as another user (Impersonation).
+    // 'impersonation' - a superadmin signed in as another user (Impersonation);
+    // 'mail-log' - every e-mail sent (EmailLog, MailLogger).
     'modules' => [],
 
     'scheduler' => [
@@ -46,4 +47,8 @@ return [
         'error_page' => 'web.error.index',
     ],
 
+    'mail_log' => [
+        // EmailLog::pruneOld() deletes the entries older than this.
+        'retention_months' => (int) env('MAIL_LOG_RETENTION_MONTHS', 12),
+    ],
 ];

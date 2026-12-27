@@ -19,6 +19,8 @@ final class Modules
 
     public const IMPERSONATION = 'impersonation';
 
+    public const MAIL_LOG = 'mail-log';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
