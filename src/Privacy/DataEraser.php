@@ -22,17 +22,18 @@ use Illuminate\Support\Facades\Schema;
  */
 final class DataEraser
 {
-    /** @var array<string, array{count: Closure, erase: Closure, after: ?Closure}> */
+    /** @var array<string, array{count: ?Closure, erase: Closure, after: ?Closure}> */
     private static array $parts = [];
 
     private static ?Closure $locale = null;
 
     /**
-     * The site's data. $count(ErasureScope): int, $erase(ErasureScope) runs in
-     * the transaction before the account goes, $after(ErasureScope) after it
-     * (files, outside the transaction).
+     * The site's data. $count(ErasureScope): int for the preview and summary
+     * (null: not counted, e.g. the account's own rows), $erase(ErasureScope)
+     * runs in the transaction before the account goes, $after(ErasureScope)
+     * after it (files, outside the transaction).
      */
-    public static function part(string $key, Closure $count, Closure $erase, ?Closure $after = null): void
+    public static function part(string $key, ?Closure $count, Closure $erase, ?Closure $after = null): void
     {
         self::$parts[$key] = ['count' => $count, 'erase' => $erase, 'after' => $after];
     }
@@ -63,7 +64,7 @@ final class DataEraser
         return [
             'account' => $user ? 1 : 0,
             'emailLogs' => self::emailLogs($scope)?->count() ?? 0,
-            ...array_map(fn (array $part) => (int) ($part['count'])($scope), self::$parts),
+            ...array_map(fn (array $part) => (int) ($part['count'])($scope), array_filter(self::$parts, fn (array $part) => $part['count'] !== null)),
         ];
     }
 

@@ -59,6 +59,8 @@ beforeEach(function () {
         count: fn (ErasureScope $scope) => $scope->rows('bookings')->count(),
         erase: fn (ErasureScope $scope) => $scope->rows('bookings')->update(['user_id' => null, 'name' => DataEraser::anonymousName(), 'email' => null]),
     );
+    $this->afterRan = false;
+    DataEraser::part('profile', null, fn () => null, after: fn () => $this->afterRan = true);
 });
 
 it('previews and erases the kit\'s data and the site\'s parts, and records it', function () {
@@ -82,6 +84,7 @@ it('previews and erases the kit\'s data and the site\'s parts, and records it', 
         ->and($record->erased_by)->toBe($this->admin->id);
 
     Notification::assertSentOnDemand(PrivacyTestErased::class);
+    expect($this->afterRan)->toBeTrue();
 });
 
 it('erases by e-mail alone, without an account', function () {
