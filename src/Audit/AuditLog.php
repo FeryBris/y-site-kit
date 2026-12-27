@@ -57,8 +57,9 @@ class AuditLog extends Model
 
         $actor = Impersonation::impersonator();
         $by = $actor ?? $user;
-        // An account deleting itself: the row it would point to is gone - the name stays.
-        $isGone = $action === 'deleted' && $subject->is($by) && ! $subject->exists;
+        // An account deleting itself (soft-deleted too): it won't come back
+        // to point to - the name stays.
+        $isGone = $action === 'deleted' && $subject->is($by);
 
         return static::query()->create([
             'user_id' => $isGone ? null : $by->getKey(),
