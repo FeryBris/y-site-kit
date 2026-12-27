@@ -53,3 +53,11 @@ it('adds the scheduler, backup and traffic parts with their modules', function (
         ->and($parts['traffic'])->toBe(['enabled' => false, 'days' => []])
         ->and($parts['backup']['count'])->toBeInt();
 });
+
+it('warns while the cron has never run', function () {
+    config(['y-site-kit.modules' => ['scheduler'], 'y-site-kit.scheduler.state_path' => sys_get_temp_dir().'/y-site-kit-never-'.getmypid()]);
+
+    $scheduler = collect(siteStatus()->read()['checks'])->firstWhere('key', 'scheduler');
+
+    expect($scheduler)->toMatchArray(['status' => 'warning', 'detail' => 'the cron has not run yet']);
+});

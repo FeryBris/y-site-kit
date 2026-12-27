@@ -44,7 +44,14 @@ abstract class SiteStatus
     protected function collect(): void
     {
         foreach (HealthChecks::run() as $key => $passed) {
-            $this->check($key, $passed ? 'ok' : 'error', $passed ? null : 'failed');
+            // Not an error on a fresh server, but not fine either: without the cron no e-mail goes out.
+            $neverRan = $key === 'scheduler' && $passed && SchedulerHeartbeat::lastRun() === null;
+
+            $this->check($key, match (true) {
+                ! $passed => 'error',
+                $neverRan => 'warning',
+                default => 'ok',
+            }, $passed ? ($neverRan ? 'the cron has not run yet' : null) : 'failed');
         }
 
         $this->part('app', 'app', fn () => $this->appPart());
