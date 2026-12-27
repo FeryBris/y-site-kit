@@ -21,6 +21,8 @@ final class Modules
 
     public const MAIL_LOG = 'mail-log';
 
+    public const THREATS = 'threats';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

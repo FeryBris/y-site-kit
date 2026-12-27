@@ -36,8 +36,6 @@ beforeEach(function () {
     });
 });
 
-afterEach(fn () => PageViewRecorder::suspiciousUsing(null));
-
 function user(string $email): User
 {
     return User::forceCreate(['name' => 'X', 'email' => $email, 'password' => 'x', 'is_superadmin' => $email === 'staff@example.test']);
@@ -86,13 +84,19 @@ it('leaves out a superadmin and marks the device for good', function () {
     expect(PageView::sole()->user_id)->not->toBeNull();
 });
 
-it('asks the site whether a visit is an attack probe', function () {
-    PageViewRecorder::suspiciousUsing(fn (array $view) => str_contains($view['url'], 'wp-login'));
+it('marks only a missing page as an attack probe, with the threats module', function () {
+    (require __DIR__.'/../../database/migrations/create_suspicious_patterns_table.php')->up();
+    Route::middleware('web')->get('/missing', fn () => PageViewRecorder::record('web.error.index'));
 
+    $this->get('/missing?attemptedUrl=/wp-login.php');
     $this->get('/page?wp-login');
-    $this->get('/page');
+    expect(PageView::suspicious()->count())->toBe(0);
 
-    expect(PageView::suspicious()->count())->toBe(1)->and(PageView::real()->count())->toBe(1);
+    config(['y-site-kit.modules' => ['page-views', 'threats']]);
+    $this->get('/missing?attemptedUrl=/wp-login.php');
+    $this->get('/page?wp-login');
+
+    expect(PageView::suspicious()->count())->toBe(1)->and(PageView::real()->count())->toBe(2);
 });
 
 it('counts the error page as an error, not a person', function () {
@@ -117,7 +121,8 @@ it('takes a user without is_superadmin as a visitor, also in strict mode', funct
 });
 
 it('marks an attack probe however the visit is stored', function () {
-    PageViewRecorder::suspiciousUsing(fn (array $view) => $view['page_key'] === 'web.error.index' && str_contains((string) $view['attempted_url'], '.env'));
+    (require __DIR__.'/../../database/migrations/create_suspicious_patterns_table.php')->up();
+    config(['y-site-kit.modules' => ['page-views', 'threats']]);
 
     PageView::create(['page_key' => 'web.error.index', 'attempted_url' => '/.env']);
     PageView::create(['page_key' => 'web.page', 'url' => '/']);

@@ -17,7 +17,8 @@ return [
     //                 carrying a page (PreventRequestsDuringMaintenance);
     // 'weak-passwords' - the too-common passwords (WeakPassword, NotWeakPassword);
     // 'impersonation' - a superadmin signed in as another user (Impersonation);
-    // 'mail-log' - every e-mail sent (EmailLog, MailLogger).
+    // 'mail-log' - every e-mail sent (EmailLog, MailLogger);
+    // 'threats' - missing-page visits marked as attack probes (SuspiciousPattern).
     'modules' => [],
 
     'scheduler' => [

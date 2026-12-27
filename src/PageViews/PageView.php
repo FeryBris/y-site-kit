@@ -37,7 +37,7 @@ class PageView extends Model
         'is_suspicious',
     ];
 
-    /** An attack probe is marked as it's stored, however it's stored (PageViewRecorder::suspiciousUsing). */
+    /** An attack probe is marked as it's stored, however it's stored (the threats module). */
     protected static function booted(): void
     {
         static::creating(function (PageView $view): void {

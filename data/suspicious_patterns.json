@@ -1,0 +1,238 @@
+[
+    {
+        "pattern": ".bak",
+        "note": "Zálohy"
+    },
+    {
+        "pattern": ".env",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": ".git/",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": ".htaccess",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": ".htpasswd",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": ".sql",
+        "note": "Zálohy"
+    },
+    {
+        "pattern": "169.254.169.254",
+        "note": "Metadáta cloudu (AWS)"
+    },
+    {
+        "pattern": "_vti_bin",
+        "note": "SharePoint"
+    },
+    {
+        "pattern": "actuator",
+        "note": "Spring Boot"
+    },
+    {
+        "pattern": "admin.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "adminer",
+        "note": "Správa databázy"
+    },
+    {
+        "pattern": "administrator/",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "autodiscover",
+        "note": "Exchange"
+    },
+    {
+        "pattern": "backup",
+        "note": "Zálohy"
+    },
+    {
+        "pattern": "boaform",
+        "note": "Router Huawei"
+    },
+    {
+        "pattern": "c99",
+        "note": "Nahratie útočného skriptu"
+    },
+    {
+        "pattern": "cgi-bin",
+        "note": "Iné"
+    },
+    {
+        "pattern": "cmd.php",
+        "note": "Nahratie útočného skriptu"
+    },
+    {
+        "pattern": "composer.json",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": "composer.lock",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": "config.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "configuration.php",
+        "note": "Joomla"
+    },
+    {
+        "pattern": "debug.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "diagnostic.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "etc/passwd",
+        "note": "Systémové cesty"
+    },
+    {
+        "pattern": "etc/shadow",
+        "note": "Systémové cesty"
+    },
+    {
+        "pattern": "HNAP1",
+        "note": "Router D-Link"
+    },
+    {
+        "pattern": "horizon",
+        "note": "Laravel"
+    },
+    {
+        "pattern": "hudson",
+        "note": "Jenkins"
+    },
+    {
+        "pattern": "index.php?",
+        "note": "Výpis nastavení PHP"
+    },
+    {
+        "pattern": "install.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "invoker/readonly",
+        "note": "JBoss"
+    },
+    {
+        "pattern": "jenkins",
+        "note": "Jenkins"
+    },
+    {
+        "pattern": "laravel.log",
+        "note": "Laravel"
+    },
+    {
+        "pattern": "manager/html",
+        "note": "Tomcat"
+    },
+    {
+        "pattern": "owa/",
+        "note": "Exchange"
+    },
+    {
+        "pattern": "php.ini",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": "phpinfo",
+        "note": "Výpis nastavení PHP"
+    },
+    {
+        "pattern": "phpmyadmin",
+        "note": "Správa databázy"
+    },
+    {
+        "pattern": "pma/",
+        "note": "Správa databázy"
+    },
+    {
+        "pattern": "proc/self",
+        "note": "Systémové cesty"
+    },
+    {
+        "pattern": "r57",
+        "note": "Nahratie útočného skriptu"
+    },
+    {
+        "pattern": "setup.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "shell.php",
+        "note": "Nahratie útočného skriptu"
+    },
+    {
+        "pattern": "solr/",
+        "note": "Solr"
+    },
+    {
+        "pattern": "storage/logs",
+        "note": "Laravel"
+    },
+    {
+        "pattern": "struts",
+        "note": "Struts"
+    },
+    {
+        "pattern": "telescope",
+        "note": "Laravel"
+    },
+    {
+        "pattern": "test.php",
+        "note": "Iné CMS"
+    },
+    {
+        "pattern": "web.config",
+        "note": "Citlivé súbory"
+    },
+    {
+        "pattern": "webshell",
+        "note": "Nahratie útočného skriptu"
+    },
+    {
+        "pattern": "wlwmanifest",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-admin",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-config",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-content",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-includes",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-json",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "wp-login",
+        "note": "WordPress"
+    },
+    {
+        "pattern": "xmlrpc",
+        "note": "WordPress"
+    }
+]

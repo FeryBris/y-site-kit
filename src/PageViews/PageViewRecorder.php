@@ -2,12 +2,12 @@
 
 namespace YSiteKit\PageViews;
 
-use Closure;
 use hisorange\BrowserDetect\Facade as Browser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
 use YSiteKit\Modules;
+use YSiteKit\Threats\SuspiciousPattern;
 
 use function Illuminate\Support\defer;
 
@@ -24,18 +24,10 @@ use function Illuminate\Support\defer;
  */
 final class PageViewRecorder
 {
-    private static ?Closure $suspicious = null;
-
-    /** @param Closure(array $view): bool $suspicious an attack probe? ($view: the row's columns) */
-    public static function suspiciousUsing(?Closure $suspicious): void
-    {
-        self::$suspicious = $suspicious;
-    }
-
-    /** The site's check, as PageView runs it on every visit it stores. */
+    /** An attack probe? The threats module's patterns, as PageView runs it on every visit it stores. */
     public static function isSuspicious(array $view): bool
     {
-        return self::$suspicious !== null && (bool) (self::$suspicious)($view);
+        return Modules::enabled(Modules::THREATS) && SuspiciousPattern::isProbe($view);
     }
 
     public static function record(string $pageKey, ?Request $request = null): void
