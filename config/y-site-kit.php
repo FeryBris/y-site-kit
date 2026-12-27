@@ -11,7 +11,8 @@ return [
 
     // 'scheduler' - the cron heartbeat, catch-up of missed tasks, the
     //               scheduler check in /health; 'errors' - error monitoring;
-    // 'page-views' - the visits (PageViewRecorder, StaffVisits, PageView).
+    // 'page-views' - the visits (PageViewRecorder, StaffVisits, PageView);
+    // 'redirects' - old addresses to new ones on a 404 (Redirects, UrlRedirect).
     'modules' => [],
 
     'scheduler' => [

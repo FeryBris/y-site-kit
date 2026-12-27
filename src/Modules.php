@@ -11,6 +11,8 @@ final class Modules
 
     public const PAGE_VIEWS = 'page-views';
 
+    public const REDIRECTS = 'redirects';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

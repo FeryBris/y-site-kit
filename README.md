@@ -4,3 +4,4 @@
 - Scheduler monitoring
 - Error monitoring
 - Page views
+- Redirects
