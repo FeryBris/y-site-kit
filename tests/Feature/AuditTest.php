@@ -43,7 +43,7 @@ beforeEach(function () {
 });
 
 it('records who created, changed and deleted, never secrets or noise', function () {
-    Auth::login($this->admin);
+    $this->actingAs($this->admin);
 
     $note = AuditTestNote::create(['title' => 'Plán']);
     $note->update(['sort_order' => 5]);
@@ -63,7 +63,7 @@ it('records who created, changed and deleted, never secrets or noise', function 
 it('records nothing without a user or without the module', function () {
     AuditTestNote::create(['title' => 'A']);
 
-    Auth::login($this->admin);
+    $this->actingAs($this->admin);
     config(['y-site-kit.modules' => []]);
     AuditTestNote::create(['title' => 'B']);
 
@@ -89,7 +89,7 @@ it('puts a change made as someone else on the superadmin, and logs the switch', 
 });
 
 it('keeps only the name when an account deletes itself', function () {
-    Auth::login($this->admin);
+    $this->actingAs($this->admin);
     $this->admin->delete();
     AuditLog::record('deleted', $this->admin, 'Jana');
 
@@ -102,4 +102,16 @@ it('records a login and prunes the old entries', function () {
 
     expect(AuditLog::pruneOld())->toBe(1)
         ->and(AuditLog::sole()->action)->toBe('login');
+});
+
+it('records every login, but not the switch to someone else', function () {
+    $member = User::forceCreate(['name' => 'Peter', 'email' => 'peter@example.test', 'password' => 'x']);
+    Route::middleware('web')->post('/in', fn () => Auth::login($this->admin));
+    Route::middleware('web')->post('/as', fn () => Impersonation::start(Auth::user(), $member));
+
+    $this->post('/in')->assertOk();
+    $this->post('/as')->assertOk();
+
+    expect(AuditLog::orderBy('id')->pluck('action')->all())->toBe(['login', 'impersonated'])
+        ->and(AuditLog::first()->user_id)->toBe($this->admin->id);
 });

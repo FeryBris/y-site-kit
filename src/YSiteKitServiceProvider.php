@@ -2,6 +2,8 @@
 
 namespace YSiteKit;
 
+use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationSent;
@@ -10,6 +12,7 @@ use Illuminate\Support\ServiceProvider;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Health\SiteStatus;
+use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Impersonation\ImpersonationStarted;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
@@ -44,6 +47,8 @@ class YSiteKitServiceProvider extends ServiceProvider
         Event::listen(MessageSent::class, fn (MessageSent $event) => Modules::enabled(Modules::MAIL_LOG) ? MailLogger::messageSent($event) : null);
         // The audit module: a login as someone else, by the superadmin (still signed in as such).
         Event::listen(ImpersonationStarted::class, fn (ImpersonationStarted $event) => AuditLog::record('impersonated', $event->target, AuditLog::nameOf($event->target)));
+        // ...and every login (owner, 2026-12-27) - not the switch to and back from someone else, which has its own entry.
+        Event::listen(Login::class, fn (Login $event) => $event->user instanceof Model && ! Impersonation::isSwitching() ? AuditLog::recordLogin($event->user) : null);
 
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class]);
