@@ -37,6 +37,8 @@ final class Modules
 
     public const TWO_FACTOR = 'two-factor';
 
+    public const QUEUE = 'queue';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

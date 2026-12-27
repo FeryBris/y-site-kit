@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Audit\AuditLog;
@@ -17,6 +19,7 @@ use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Impersonation\ImpersonationStarted;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
+use YSiteKit\Queue\QueueRunStats;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -50,6 +53,11 @@ class YSiteKitServiceProvider extends ServiceProvider
         Event::listen(ImpersonationStarted::class, fn (ImpersonationStarted $event) => AuditLog::record('impersonated', $event->target, AuditLog::nameOf($event->target)));
         // ...and every login (owner, 2026-12-27) - not the switch to and back from someone else, which has its own entry.
         Event::listen(Login::class, fn (Login $event) => $event->user instanceof Model && ! Impersonation::isSwitching() ? AuditLog::recordLogin($event->user) : null);
+
+        // The queue module: jobs done / given up per day - not the sync queue
+        // (tests, local), whose jobs run inside the request.
+        Event::listen(JobProcessed::class, fn (JobProcessed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' && ! $event->job->hasFailed() ? QueueRunStats::jobProcessed() : null);
+        Event::listen(JobFailed::class, fn (JobFailed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? QueueRunStats::jobFailed() : null);
 
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class]);

@@ -25,7 +25,9 @@ return [
     // 'site-check' - Kontrola webu's shared server checks (SiteCheck\ServerChecks);
     // 'test-plan' - the manual test plan's outcomes (TestPlan, TestPlanResult);
     // 'privacy' - erasing a person's data on request (DataEraser, DataErasure);
-    // 'two-factor' - a code after the password (TwoFactor, Totp).
+    // 'two-factor' - a code after the password (TwoFactor, Totp);
+    // 'queue' - /run-schedule for the host's cron and the queue's numbers
+    //           (RunQueueController, QueueRunStats, QueueJobs, QueuedEmails).
     'modules' => [],
 
     'scheduler' => [
@@ -94,5 +96,15 @@ return [
         'enabled' => (bool) env('TWO_FACTOR_ENABLED', true),
         // The e-mail with a code (a Notification class taking the code).
         'notification' => null,
+    ],
+
+    'queue' => [
+        // The key the host's cron sends to /run-schedule (php artisan cron:token).
+        'secret' => env('CRON_SECRET'),
+        // Optional - comma-separated IPs allowed to call it.
+        'ip' => env('CRON_IP'),
+        // Seconds one call may work - well under the hosting's PHP / gateway
+        // time limit, short enough not to keep a PHP process from visitors.
+        'time_budget' => (int) env('CRON_TIME_BUDGET', 15),
     ],
 ];
