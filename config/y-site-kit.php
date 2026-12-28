@@ -146,6 +146,8 @@ return [
         'queues' => array_filter(explode(',', (string) env('QUEUE_NAMES', 'default'))),
         // Worker mode: an error when the worker hasn't looped for this many minutes (0 = off).
         'worker_stale_minutes' => (int) env('QUEUE_WORKER_STALE_MINUTES', env('APP_ENV') === 'production' ? 5 : 0),
+        // Failed jobs (failed_jobs) are kept this many days, then pruned (0 = keep all).
+        'failed_days' => (int) env('QUEUE_FAILED_DAYS', 30),
         // A warning when a job ready to run has waited this many minutes.
         'wait_minutes' => 120,
     ],

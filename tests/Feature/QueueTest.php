@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use YSiteKit\Queue\FailedJobs;
 use YSiteKit\Queue\QueuedEmails;
 use YSiteKit\Queue\QueueJobs;
 use YSiteKit\Queue\QueueRunMarker;
@@ -145,4 +146,18 @@ it('reads the jobs table, and a worker on Redis by its sizes', function () {
     // A worker on Redis: its sizes, no list.
     config(['y-site-kit.queue.worker' => true, 'queue.default' => 'redis', 'queue.connections.redis.driver' => 'redis']);
     expect(QueueJobs::isDatabase())->toBeFalse()->and(QueueJobs::waiting())->toBeEmpty();
+});
+
+it('prunes failed jobs older than the kept days', function () {
+    config(['queue.failed.driver' => 'database-uuids', 'queue.failed.database' => config('database.default'), 'queue.failed.table' => 'failed_jobs']);
+    app()->forgetInstance('queue.failer');
+    $row = fn ($at) => ['uuid' => (string) str()->uuid(), 'connection' => 'database', 'queue' => 'default', 'payload' => '{}', 'exception' => 'RuntimeException', 'failed_at' => $at];
+    DB::table('failed_jobs')->insert([$row(now()->subDays(31)), $row(now()->subDays(29))]);
+
+    expect(FailedJobs::pruneOld())->toBe(1)
+        ->and(DB::table('failed_jobs')->count())->toBe(1);
+
+    config(['y-site-kit.queue.failed_days' => 0]);
+    expect(FailedJobs::pruneOld())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(1);
 });
