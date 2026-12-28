@@ -29,6 +29,7 @@ use YSiteKit\Languages\LocalizedPaths;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 use YSiteKit\PageViews\FillVisitCountries;
+use YSiteKit\PageViews\MarkBots;
 use YSiteKit\PageViews\UpdateCountryFile;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
@@ -93,7 +94,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class]);
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
             // For a new site; one that has the table keeps its own migration.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'y-site-kit-migrations');

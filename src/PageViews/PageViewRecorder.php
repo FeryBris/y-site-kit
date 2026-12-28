@@ -5,6 +5,7 @@ namespace YSiteKit\PageViews;
 use hisorange\BrowserDetect\Facade as Browser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Throwable;
 use YSiteKit\Modules;
 use YSiteKit\Threats\SuspiciousPattern;
@@ -25,6 +26,18 @@ use function Illuminate\Support\defer;
 final class PageViewRecorder
 {
     /** An attack probe? The threats module's patterns, as PageView runs it on every visit it stores. */
+    /** A visit without a browser language (robot column). */
+    public const NO_LANGUAGE = 'No language';
+
+    /**
+     * Pages not counted as visits (`page_views.skip_pages`, default the
+     * sign-in, registration and password pages - `auth.*`).
+     */
+    public static function isSkipped(?string $pageKey): bool
+    {
+        return $pageKey !== null && Str::is((array) config('y-site-kit.page_views.skip_pages', ['auth.*']), $pageKey);
+    }
+
     public static function isSuspicious(array $view): bool
     {
         return Modules::enabled(Modules::THREATS) && SuspiciousPattern::isProbe($view);
@@ -45,7 +58,7 @@ final class PageViewRecorder
             return;
         }
 
-        if ($isStaff) {
+        if ($isStaff || self::isSkipped($pageKey)) {
             return;
         }
 
@@ -63,6 +76,14 @@ final class PageViewRecorder
             'attempted_url' => $request->query->get('attemptedUrl'),
             ...self::client($request),
         ];
+        // Every browser sends its languages; a script often doesn't.
+        if (! $data['robot'] && ! $data['accept_language']) {
+            $data['robot'] = self::NO_LANGUAGE;
+        }
+        // An address that crawled lately is still a crawler.
+        if (! $data['robot'] && Crawlers::isKnown($data['ip'])) {
+            $data['robot'] = Crawlers::ROBOT;
+        }
 
         $model = config('y-site-kit.page_views.model') ?: PageView::class;
 
@@ -72,7 +93,7 @@ final class PageViewRecorder
                 if (VisitCountry::isEnabled()) {
                     $data['country'] = VisitCountry::of($data['ip']);
                 }
-                $model::create($data);
+                Crawlers::check($model::create($data));
             } catch (Throwable $e) {
                 report($e);
             }

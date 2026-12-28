@@ -62,7 +62,13 @@ class PageView extends Model
     {
         $query->humans()
             ->where('is_suspicious', false)
-            ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere('page_key', 'not like', 'admin.%'));
+            ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere('page_key', 'not like', 'admin.%'))
+            // Visits stored before the sign-in pages were skipped (PageViewRecorder::isSkipped).
+            ->where(fn (Builder $q) => $q->whereNull('page_key')->orWhere(function (Builder $q) {
+                foreach ((array) config('y-site-kit.page_views.skip_pages', ['auth.*']) as $pattern) {
+                    $q->where('page_key', 'not like', str_replace('*', '%', $pattern));
+                }
+            }));
     }
 
     public function scopeSuspicious(Builder $query): void

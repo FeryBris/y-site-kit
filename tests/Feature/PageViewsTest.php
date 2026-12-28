@@ -5,6 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -251,4 +252,57 @@ it('charts the period per day, the year per month, the empty ones too', function
         ->and($year[1])->toMatchArray(['date' => '2026-02', 'views' => 1])
         ->and($year[11])->toMatchArray(['date' => '2026-12', 'title' => 'december 2026', 'views' => 3, 'visitors' => 2])
         ->and(VisitFilters::chart(PageView::query()->real(), '2026-12'))->toHaveCount(15);
+});
+
+it('marks a visit without a browser language as a robot', function () {
+    // The test client sends one by default (Symfony's "en-us,en;q=0.5").
+    $this->withHeaders(['User-Agent' => DESKTOP_CHROME, 'Accept-Language' => ''])->get('/page');
+
+    expect(PageView::value('robot'))->toBe('No language')
+        ->and(PageView::real()->count())->toBe(0);
+});
+
+it('does not count the sign-in pages', function () {
+    Route::middleware('web')->get('/login', fn () => PageViewRecorder::record('auth.login'));
+    $this->withHeaders(['User-Agent' => DESKTOP_CHROME, 'Accept-Language' => 'sk'])->get('/login');
+    PageView::forceCreate(['page_key' => 'auth.login', 'ip' => '1.2.3.4']);
+    PageView::forceCreate(['page_key' => 'web.page', 'ip' => '1.2.3.4']);
+
+    expect(PageView::count())->toBe(2)
+        ->and(PageView::real()->pluck('page_key')->all())->toBe(['web.page']);
+});
+
+it('marks an address that opens many pages within a minute as a crawler, from then on', function () {
+    config(['y-site-kit.page_views.crawler_pages' => 3]);
+    Cache::flush();
+    foreach (['a', 'b'] as $page) {
+        Route::middleware('web')->get("/p-{$page}", fn () => PageViewRecorder::record("web.{$page}"));
+    }
+    Route::middleware('web')->get('/p-c', fn () => PageViewRecorder::record('web.c'));
+    $headers = ['User-Agent' => DESKTOP_CHROME, 'Accept-Language' => 'sk'];
+
+    $this->withHeaders($headers)->get('/p-a');
+    $this->withHeaders($headers)->get('/p-b');
+    expect(PageView::whereNull('robot')->count())->toBe(2);
+
+    $this->withHeaders($headers)->get('/p-c');
+    $this->withHeaders($headers)->get('/page');
+
+    expect(PageView::where('robot', 'Crawler')->count())->toBe(4);
+});
+
+it('marks the stored visits again by the robot rules', function () {
+    config(['y-site-kit.page_views.crawler_pages' => 3]);
+    $at = now()->subDay();
+    foreach (['web.a', 'web.b', 'web.c'] as $i => $page) {
+        PageView::forceCreate(['page_key' => $page, 'ip' => '9.9.9.9', 'accept_language' => 'en', 'created_at' => $at->copy()->addSeconds($i * 5)]);
+    }
+    PageView::forceCreate(['page_key' => 'web.a', 'ip' => '8.8.8.8', 'accept_language' => 'sk']);
+    PageView::forceCreate(['page_key' => 'web.b', 'ip' => '8.8.8.8', 'accept_language' => 'sk', 'created_at' => now()->addMinutes(5)]);
+    PageView::forceCreate(['page_key' => 'web.a', 'ip' => '7.7.7.7']);
+
+    expect(Artisan::call('page-views:mark-bots'))->toBe(0)
+        ->and(PageView::where('robot', 'Crawler')->count())->toBe(3)
+        ->and(PageView::where('robot', 'No language')->count())->toBe(1)
+        ->and(PageView::whereNull('robot')->count())->toBe(2);
 });

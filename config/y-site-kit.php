@@ -89,6 +89,11 @@ return [
         // Each visit's country from its IP (VisitCountry) - the site has a
         // page_views.country column and schedules page-views:geo-update monthly.
         'country' => false,
+        // Pages not counted as visits - the sign-in, registration and password pages.
+        'skip_pages' => ['auth.*'],
+        // A crawler: one address opening this many different pages within these seconds.
+        'crawler_pages' => 8,
+        'crawler_seconds' => 60,
         // Where the DB-IP file goes (default storage/app/geo/dbip-country-lite.mmdb).
         'country_file' => null,
         // Návštevnosť's filters in the address (VisitFilters): the names
