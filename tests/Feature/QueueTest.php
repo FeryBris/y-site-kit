@@ -2,10 +2,12 @@
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Events\Looping;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -238,4 +240,28 @@ it('sums the history per job, slowest first, and leaves quiet jobs out', functio
     Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
 
     expect(JobHistory::recent()->pluck('status')->all())->toBe(['failed']);
+});
+
+class QueueTaggedJob implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+    use SerializesModels;
+
+    public function __construct(public User $user) {}
+
+    public function handle(): void {}
+}
+
+it('tags each job with the records it carries, to find a record\'s jobs', function () {
+    $this->loadLaravelMigrations();
+    config(['queue.default' => 'database', 'queue.connections.database.table' => 'jobs', 'queue.failed.driver' => 'null']);
+    $user = User::forceCreate(['name' => 'X', 'email' => 'x@example.test', 'password' => 'x']);
+    QueueTaggedJob::dispatch($user);
+    QueueHistoryJob::dispatch();
+    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+    expect(JobHistory::recent()->firstWhere('job', 'QueueTaggedJob')['tags'])->toBe(["User:{$user->id}"])
+        ->and(JobHistory::recent()->firstWhere('job', 'QueueHistoryJob')['tags'])->toBe([])
+        ->and(JobHistory::forTag("User:{$user->id}")->pluck('job')->all())->toBe(['QueueTaggedJob']);
 });
