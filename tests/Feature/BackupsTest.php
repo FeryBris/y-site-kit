@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use YSiteKit\Backups\BackupVerifier;
 use YSiteKit\Backups\DatabaseBackup;
 
 beforeEach(function () {
@@ -52,20 +54,20 @@ it('refuses without the module', function () {
 
 it('verifies the newest backup - it reads through and holds every table', function () {
     expect(Artisan::call('backup:verify'))->toBe(1)
-        ->and(YSiteKit\Backups\BackupVerifier::last())->toBeNull();
+        ->and(BackupVerifier::last())->toBeNull();
 
     // A file database - a backup of the in-memory test database is empty.
     $file = $this->dir.'-live.sqlite';
     touch($file);
     config(['database.connections.verify_file' => ['driver' => 'sqlite', 'database' => $file, 'prefix' => '']]);
     DB::setDefaultConnection('verify_file');
-    Illuminate\Support\Facades\Schema::create('verify_probe', fn ($table) => $table->id());
+    Schema::create('verify_probe', fn ($table) => $table->id());
     (new DatabaseBackup)->run();
 
     expect(Artisan::call('backup:verify'))->toBe(0);
-    $last = YSiteKit\Backups\BackupVerifier::last();
+    $last = BackupVerifier::last();
     expect($last)->status->toBe('ok')->restored->toBeFalse()->tables->toBeGreaterThan(0)
-        ->and(YSiteKit\Backups\BackupVerifier::lastAt())->not->toBeNull()
+        ->and(BackupVerifier::lastAt())->not->toBeNull()
         // The result file isn't a backup.
         ->and(DatabaseBackup::all())->toHaveCount(1);
 
@@ -79,20 +81,20 @@ it('fails a damaged or cut-short backup, and reports it in the health status', f
     file_put_contents($this->dir.'/db-2026-12-28-010000.sql.gz', gzencode($dump));
 
     expect(Artisan::call('backup:verify'))->toBe(1)
-        ->and(YSiteKit\Backups\BackupVerifier::last())->status->toBe('error')->detail->toBe('the backup is incomplete (no end)');
+        ->and(BackupVerifier::last())->status->toBe('error')->detail->toBe('the backup is incomplete (no end)');
 
     file_put_contents($this->dir.'/db-2026-12-28-020000.sql.gz', 'not gzip at all');
     touch($this->dir.'/db-2026-12-28-020000.sql.gz', now()->addMinute()->timestamp);
     expect(Artisan::call('backup:verify'))->toBe(1)
-        ->and(YSiteKit\Backups\BackupVerifier::last()['status'])->toBe('error');
+        ->and(BackupVerifier::last()['status'])->toBe('error');
 });
 
 it('fails a complete dump that lacks a live table', function () {
     is_dir($this->dir) || mkdir($this->dir, 0750, true);
-    Illuminate\Support\Facades\Schema::create('live_only', fn ($table) => $table->id());
+    Schema::create('live_only', fn ($table) => $table->id());
     $dump = "-- Site\nDROP TABLE IF EXISTS `nothing_live`;\nCREATE TABLE `nothing_live` (`id` int);\nSET FOREIGN_KEY_CHECKS=1;\n";
     file_put_contents($this->dir.'/db-2026-12-28-010000.sql.gz', gzencode($dump));
 
     expect(Artisan::call('backup:verify'))->toBe(1)
-        ->and(YSiteKit\Backups\BackupVerifier::last()['detail'])->toStartWith('missing tables: ');
+        ->and(BackupVerifier::last()['detail'])->toStartWith('missing tables: ');
 });
