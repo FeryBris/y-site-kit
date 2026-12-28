@@ -150,6 +150,8 @@ return [
         'failed_days' => (int) env('QUEUE_FAILED_DAYS', 30),
         // A warning when a job ready to run has waited this many minutes.
         'wait_minutes' => 120,
+        // An error e-mail (errors module) when it has waited this many minutes (0 = off).
+        'alert_minutes' => (int) env('QUEUE_ALERT_MINUTES', 120),
     ],
 
     // What must run on the server beside the web requests (Health\Processes).

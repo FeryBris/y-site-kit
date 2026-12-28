@@ -11,12 +11,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Queue\FailedJobs;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueuedEmails;
 use YSiteKit\Queue\QueueJobs;
 use YSiteKit\Queue\QueueRunMarker;
 use YSiteKit\Queue\QueueRunStats;
+use YSiteKit\Queue\QueueWaitAlert;
+use YSiteKit\Queue\QueueWaitingTooLong;
 use YSiteKit\Queue\RunQueueController;
 use YSiteKit\Queue\WorkerHeartbeat;
 
@@ -197,4 +200,21 @@ it('keeps a history of the jobs that ran, done or failed', function () {
         ->and($history->firstWhere('status', 'failed')['error'])->toBe('RuntimeException: Mail server said no')
         ->and($history->first()['job'])->toBe('QueueHistoryJob')
         ->and($history->first()['ms'])->toBeInt();
+});
+
+it('reports a stuck queue once, as an error', function () {
+    config(['y-site-kit.modules' => ['scheduler', 'queue', 'errors'], 'queue.default' => 'database', 'y-site-kit.queue.alert_minutes' => 120]);
+    $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
+    Cache::forget('queue-wait-alert:checked');
+    DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes(90)->getTimestamp(), 'created_at' => now()->subMinutes(90)->getTimestamp()]);
+
+    expect(QueueWaitAlert::check())->toBeNull();
+
+    Cache::forget('queue-wait-alert:checked');
+    DB::table('jobs')->insert(['queue' => 'default', 'payload' => '{}', 'attempts' => 0, 'available_at' => now()->subMinutes(150)->getTimestamp(), 'created_at' => now()->subMinutes(150)->getTimestamp()]);
+
+    expect(QueueWaitAlert::check())->not->toBeNull()
+        ->and(ErrorLog::where('class', QueueWaitingTooLong::class)->count())->toBe(1)
+        // Checked again within 15 minutes: nothing.
+        ->and(QueueWaitAlert::check())->toBeNull();
 });
