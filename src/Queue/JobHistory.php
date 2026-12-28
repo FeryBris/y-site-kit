@@ -12,7 +12,8 @@ use Throwable;
  * "Did it run?" - the queue's last jobs: which job, when, how long, done or
  * failed (the kit's JobProcessing / JobProcessed / JobFailed listeners). The
  * scheduler and queue page lists them; a job put back for a retry isn't
- * listed until its last try.
+ * listed until its last try, a routine job (`queue.quiet_jobs`) only when
+ * it fails.
  *
  * A JSON file beside the queue stats (y-site-kit.scheduler.state_path) - no
  * table, the last KEEP_DAYS days and at most MAX jobs, written under a file
@@ -49,6 +50,32 @@ final class JobHistory
     }
 
     /**
+     * Per job: how often it ran in the kept days, how many failed, its
+     * average and longest run - to see which job got slow. Slowest first.
+     *
+     * @return Collection<int, array{job: string, runs: int, failed: int, avgMs: ?int, maxMs: ?int, lastAt: Carbon}>
+     */
+    public static function byJob(): Collection
+    {
+        return self::recent(self::MAX)
+            ->groupBy('job')
+            ->map(function (Collection $runs, string $job) {
+                $timed = $runs->pluck('ms')->filter(fn ($ms) => $ms !== null);
+
+                return [
+                    'job' => $job,
+                    'runs' => $runs->count(),
+                    'failed' => $runs->where('status', 'failed')->count(),
+                    'avgMs' => $timed->isEmpty() ? null : (int) round($timed->avg()),
+                    'maxMs' => $timed->isEmpty() ? null : (int) $timed->max(),
+                    'lastAt' => $runs->first()['at'],
+                ];
+            })
+            ->sortByDesc(fn (array $job) => $job['avgMs'] ?? -1)
+            ->values();
+    }
+
+    /**
      * The newest jobs first.
      *
      * @return Collection<int, array{job: string, queue: string, at: Carbon, ms: ?int, status: string, error: ?string}>
@@ -78,8 +105,14 @@ final class JobHistory
         $ms = isset(self::$started[$key]) ? (int) round((hrtime(true) - self::$started[$key]) / 1_000_000) : null;
         unset(self::$started[$key]);
 
+        // Routine jobs (`queue.quiet_jobs`) stay out of the list - unless they fail.
+        $name = class_basename($job->resolveName());
+        if ($status === 'done' && in_array($name, (array) config('y-site-kit.queue.quiet_jobs', []), true)) {
+            return;
+        }
+
         $entry = [
-            'job' => class_basename($job->resolveName()),
+            'job' => $name,
             'queue' => (string) $job->getQueue(),
             'at' => now()->toIso8601String(),
             'ms' => $ms,

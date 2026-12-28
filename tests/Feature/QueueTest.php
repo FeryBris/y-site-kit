@@ -218,3 +218,24 @@ it('reports a stuck queue once, as an error', function () {
         // Checked again within 15 minutes: nothing.
         ->and(QueueWaitAlert::check())->toBeNull();
 });
+
+it('sums the history per job, slowest first, and leaves quiet jobs out', function () {
+    $state = config('y-site-kit.scheduler.state_path');
+    $entry = fn (string $job, int $ms, string $status = 'done') => ['job' => $job, 'queue' => 'default', 'at' => now()->toIso8601String(), 'ms' => $ms, 'status' => $status, 'error' => null];
+    file_put_contents($state.'/job-history.json', json_encode([
+        $entry('SendMail', 100), $entry('SendMail', 300), $entry('SendMail', 50, 'failed'), $entry('Rebuild', 2000),
+    ]));
+
+    $jobs = JobHistory::byJob();
+
+    expect($jobs->pluck('job')->all())->toBe(['Rebuild', 'SendMail'])
+        ->and($jobs[1])->toMatchArray(['runs' => 3, 'failed' => 1, 'avgMs' => 150, 'maxMs' => 300]);
+
+    @unlink($state.'/job-history.json');
+    config(['queue.default' => 'database', 'queue.failed.driver' => 'null', 'y-site-kit.queue.quiet_jobs' => ['QueueHistoryJob']]);
+    QueueHistoryJob::dispatch();
+    QueueHistoryJob::dispatch(true);
+    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+    expect(JobHistory::recent()->pluck('status')->all())->toBe(['failed']);
+});

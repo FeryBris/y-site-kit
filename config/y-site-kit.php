@@ -150,6 +150,8 @@ return [
         'failed_days' => (int) env('QUEUE_FAILED_DAYS', 30),
         // A warning when a job ready to run has waited this many minutes.
         'wait_minutes' => 120,
+        // Routine jobs (class names without the namespace) the job history leaves out unless they fail.
+        'quiet_jobs' => [],
         // An error e-mail (errors module) when it has waited this many minutes (0 = off).
         'alert_minutes' => (int) env('QUEUE_ALERT_MINUTES', 120),
     ],
