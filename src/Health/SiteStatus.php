@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use YSiteKit\Backups\BackupVerifier;
 use YSiteKit\Backups\DatabaseBackup;
 use YSiteKit\DeployedCommit;
 use YSiteKit\Errors\ErrorLog;
@@ -264,10 +265,19 @@ abstract class SiteStatus
             default => 'no database backup yet',
         });
 
+        // backup:verify's last result (once a quarter) - a warning only when it failed.
+        $verified = BackupVerifier::last();
+        if (($verified['status'] ?? null) === 'error') {
+            $this->check('backupVerify', 'warning', 'the last backup check failed: '.($verified['detail'] ?? ''));
+        }
+
         return [
             'lastAt' => $latest ? $latest['createdAt']->toIso8601String() : null,
             'sizeBytes' => $latest['size'] ?? null,
             'count' => $backups->count(),
+            'verifiedAt' => $verified['checkedAt'] ?? null,
+            'verifiedStatus' => $verified['status'] ?? null,
+            'verifiedRestored' => $verified['restored'] ?? null,
         ];
     }
 

@@ -12,7 +12,7 @@
 - Sent e-mails log
 - Threat patterns
 - Audit log
-- Database backups
+- Database backups, and a check that the newest one is usable
 - Sitemaps
 - Site check (server part)
 - Test plan

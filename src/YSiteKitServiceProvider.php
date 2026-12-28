@@ -18,6 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use YSiteKit\Access\SyncAccess;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Backups\BackupDatabase;
+use YSiteKit\Backups\VerifyBackup;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Health\SiteStatus;
 use YSiteKit\Impersonation\Impersonation;
@@ -84,7 +85,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, SyncAccess::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class]);
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
             // For a new site; one that has the table keeps its own migration.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'y-site-kit-migrations');

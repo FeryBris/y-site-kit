@@ -105,6 +105,10 @@ return [
         'keep' => (int) env('BACKUP_KEEP', 14),
         // The health status and the site check warn when the newest is older than this.
         'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 48),
+        // backup:verify really restores the newest dump into this connection
+        // (an EMPTY scratch MySQL database, never the live one) when set;
+        // without it, it only reads the backup through and checks its tables.
+        'verify_connection' => env('BACKUP_VERIFY_CONNECTION'),
     ],
 
     'sitemap' => [
