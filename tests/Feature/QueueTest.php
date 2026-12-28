@@ -1,13 +1,18 @@
 <?php
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Events\Looping;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use YSiteKit\Queue\FailedJobs;
+use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueuedEmails;
 use YSiteKit\Queue\QueueJobs;
 use YSiteKit\Queue\QueueRunMarker;
@@ -160,4 +165,36 @@ it('prunes failed jobs older than the kept days', function () {
     config(['y-site-kit.queue.failed_days' => 0]);
     expect(FailedJobs::pruneOld())->toBe(0)
         ->and(DB::table('failed_jobs')->count())->toBe(1);
+});
+
+class QueueHistoryJob implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+
+    public int $tries = 1;
+
+    public function __construct(public bool $breaks = false) {}
+
+    public function handle(): void
+    {
+        if ($this->breaks) {
+            throw new RuntimeException("Mail server said no\nand more");
+        }
+    }
+}
+
+it('keeps a history of the jobs that ran, done or failed', function () {
+    config(['queue.default' => 'database', 'queue.connections.database.table' => 'jobs', 'queue.failed.driver' => 'null']);
+    QueueHistoryJob::dispatch();
+    QueueHistoryJob::dispatch(true);
+    Artisan::call('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+    $history = JobHistory::recent();
+
+    expect($history)->toHaveCount(2)
+        ->and($history->pluck('status')->sort()->values()->all())->toBe(['done', 'failed'])
+        ->and($history->firstWhere('status', 'failed')['error'])->toBe('RuntimeException: Mail server said no')
+        ->and($history->first()['job'])->toBe('QueueHistoryJob')
+        ->and($history->first()['ms'])->toBeInt();
 });

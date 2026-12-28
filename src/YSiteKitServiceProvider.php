@@ -10,6 +10,7 @@ use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +28,7 @@ use YSiteKit\Languages\LocaleDomains;
 use YSiteKit\Languages\LocalizedPaths;
 use YSiteKit\Mail\MailLogger;
 use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
+use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\WorkerHeartbeat;
 
@@ -69,6 +71,10 @@ class YSiteKitServiceProvider extends ServiceProvider
         // A worker daemon's heartbeat (worker mode, or a declared worker) - every loop of queue:work.
         Event::listen(Looping::class, fn (Looping $event) => Modules::enabled(Modules::QUEUE) && WorkerHeartbeat::isWatched() ? WorkerHeartbeat::beat($event->connectionName, $event->queue) : null);
         Event::listen(JobFailed::class, fn (JobFailed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? QueueRunStats::jobFailed() : null);
+        // ...and the job history ("did it run?"): each job's start, then done or failed.
+        Event::listen(JobProcessing::class, fn (JobProcessing $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? JobHistory::started($event->job) : null);
+        Event::listen(JobProcessed::class, fn (JobProcessed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? JobHistory::processed($event->job) : null);
+        Event::listen(JobFailed::class, fn (JobFailed $event) => Modules::enabled(Modules::QUEUE) && $event->connectionName !== 'sync' ? JobHistory::failed($event->job, $event->exception) : null);
 
         // The access module: a plain ability (`content.manage`, a menu's `can`)
         // is a permission held through a role; a model policy (an argument) is left to itself.
