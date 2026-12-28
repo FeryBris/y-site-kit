@@ -74,6 +74,13 @@ return [
         'query_ms' => (int) env('SLOW_QUERY_MS', 1500),
     ],
 
+    // Outgoing Http:: calls (YSiteKit\Performance\HttpCalls) - listed per
+    // service on Chyby for 3 days; a service whose last this-many calls all
+    // failed (no answer or 5xx) is reported as an error. 0 = no alert.
+    'http' => [
+        'alert_failures' => (int) env('HTTP_ALERT_FAILURES', 5),
+    ],
+
     'errors' => [
         'enabled' => true,
         // E-mail a new or returning error, at most once per error per hour -

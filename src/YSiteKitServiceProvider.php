@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
+use Illuminate\Http\Client\Events\ConnectionFailed;
+use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Queue\Events\JobFailed;
@@ -35,6 +37,7 @@ use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 use YSiteKit\PageViews\FillVisitCountries;
 use YSiteKit\PageViews\MarkBots;
 use YSiteKit\PageViews\UpdateCountryFile;
+use YSiteKit\Performance\HttpCalls;
 use YSiteKit\Performance\SlowQueries;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
@@ -66,6 +69,8 @@ class YSiteKitServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
 
         // The errors module: a request id, the route and the user on every log line (Laravel's Context).
+        Event::listen(ResponseReceived::class, fn (ResponseReceived $event) => Modules::enabled(Modules::ERRORS) ? HttpCalls::received($event) : null);
+        Event::listen(ConnectionFailed::class, fn (ConnectionFailed $event) => Modules::enabled(Modules::ERRORS) ? HttpCalls::failed($event) : null);
         Event::listen(QueryExecuted::class, fn (QueryExecuted $query) => Modules::enabled(Modules::ERRORS) ? SlowQueries::queried($query) : null);
         Event::listen(RouteMatched::class, [RequestContext::class, 'routeMatched']);
         Event::listen(Authenticated::class, [RequestContext::class, 'authenticated']);

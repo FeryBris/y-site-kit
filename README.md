@@ -2,6 +2,7 @@
 
 - Health status
 - Slow requests and queries
+- Outgoing HTTP calls, with an alert when a service keeps failing
 - Scheduler monitoring
 - What must run on the server (scheduler, queue, Reverb) and whether it does
 - Error monitoring
