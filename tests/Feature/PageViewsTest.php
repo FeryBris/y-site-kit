@@ -3,11 +3,14 @@
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use YSiteKit\PageViews\PageView;
 use YSiteKit\PageViews\PageViewRecorder;
 use YSiteKit\PageViews\StaffVisits;
+use YSiteKit\PageViews\VisitCountry;
 
 const DESKTOP_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
@@ -16,7 +19,7 @@ beforeEach(function () {
     $this->loadLaravelMigrations();
     Schema::create('page_views', function (Blueprint $table) {
         $table->id();
-        foreach (['session_id', 'page_key', 'method', 'ip', 'referrer', 'accept_language', 'device_type', 'browser', 'browser_version', 'platform', 'platform_version', 'robot', 'status'] as $column) {
+        foreach (['session_id', 'page_key', 'method', 'ip', 'country', 'referrer', 'accept_language', 'device_type', 'browser', 'browser_version', 'platform', 'platform_version', 'robot', 'status'] as $column) {
             $table->string($column)->nullable();
         }
         $table->foreignId('user_id')->nullable();
@@ -129,4 +132,40 @@ it('marks an attack probe however the visit is stored', function () {
     PageView::create(['page_key' => 'web.page', 'url' => '/given', 'is_suspicious' => true]);
 
     expect(PageView::suspicious()->count())->toBe(2);
+});
+
+// MaxMind's test file (github.com/maxmind/MaxMind-DB, test-data, CC BY-SA 4.0) - the same format as DB-IP's.
+const COUNTRY_FIXTURE = __DIR__.'/../Fixtures/GeoIP2-Country-Test.mmdb';
+
+it('keeps the visit\'s country from its IP, when the site has turned it on', function () {
+    config(['y-site-kit.page_views.country' => true, 'y-site-kit.page_views.country_file' => COUNTRY_FIXTURE]);
+
+    $this->withServerVariables(['REMOTE_ADDR' => '89.160.20.112'])->get('/page');
+    $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.5'])->get('/page');
+
+    expect(PageView::orderBy('id')->pluck('country')->all())->toBe(['SE', null]);
+});
+
+it('leaves the country out when it is off or the file is missing', function () {
+    expect(VisitCountry::of('89.160.20.112'))->toBeNull();
+
+    config(['y-site-kit.page_views.country' => true, 'y-site-kit.page_views.country_file' => '/nowhere/x.mmdb']);
+    expect(VisitCountry::of('89.160.20.112'))->toBeNull();
+});
+
+it('downloads the country file and fills in older visits', function () {
+    $file = sys_get_temp_dir().'/y-site-kit-geo-'.getmypid().'/country.mmdb';
+    config(['y-site-kit.page_views.country' => true, 'y-site-kit.page_views.country_file' => $file]);
+    Http::fake([
+        'download.db-ip.com/free/dbip-country-lite-'.now()->format('Y-m').'.mmdb.gz' => Http::response(gzencode(file_get_contents(COUNTRY_FIXTURE))),
+    ]);
+    PageView::forceCreate(['ip' => '81.2.69.160', 'page_key' => 'web.page']);
+
+    expect(Artisan::call('page-views:geo-update'))->toBe(0)
+        ->and(is_file($file))->toBeTrue()
+        ->and(Artisan::call('page-views:fill-countries'))->toBe(0)
+        ->and(PageView::value('country'))->toBe('GB');
+
+    @unlink($file);
+    @rmdir(dirname($file));
 });

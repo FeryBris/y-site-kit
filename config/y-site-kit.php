@@ -86,6 +86,11 @@ return [
         'model' => null,
         // The error page's key (404 / 403 / 500 go there, attemptedUrl kept).
         'error_page' => 'web.error.index',
+        // Each visit's country from its IP (VisitCountry) - the site has a
+        // page_views.country column and schedules page-views:geo-update monthly.
+        'country' => false,
+        // Where the DB-IP file goes (default storage/app/geo/dbip-country-lite.mmdb).
+        'country_file' => null,
     ],
 
     'mail_log' => [

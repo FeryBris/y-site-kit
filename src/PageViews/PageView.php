@@ -27,6 +27,7 @@ class PageView extends Model
         'user_agent',
         'referrer',
         'accept_language',
+        'country',
         'device_type',
         'browser',
         'browser_version',

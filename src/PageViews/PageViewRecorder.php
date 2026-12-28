@@ -68,6 +68,10 @@ final class PageViewRecorder
 
         defer(function () use ($model, $data) {
             try {
+                // The country lookup after the response too - the visitor doesn't wait.
+                if (VisitCountry::isEnabled()) {
+                    $data['country'] = VisitCountry::of($data['ip']);
+                }
                 $model::create($data);
             } catch (Throwable $e) {
                 report($e);
