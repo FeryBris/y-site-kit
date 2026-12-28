@@ -2,6 +2,7 @@
 
 namespace YSiteKit;
 
+use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -12,6 +13,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\Looping;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -21,6 +23,7 @@ use YSiteKit\Audit\AuditLog;
 use YSiteKit\Backups\BackupDatabase;
 use YSiteKit\Backups\VerifyBackup;
 use YSiteKit\Console\GenerateHealthStatusToken;
+use YSiteKit\Errors\RequestContext;
 use YSiteKit\Health\SiteStatus;
 use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Impersonation\ImpersonationStarted;
@@ -59,6 +62,10 @@ class YSiteKitServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
+
+        // The errors module: a request id, the route and the user on every log line (Laravel's Context).
+        Event::listen(RouteMatched::class, [RequestContext::class, 'routeMatched']);
+        Event::listen(Authenticated::class, [RequestContext::class, 'authenticated']);
 
         // The mail-log module: checked when an e-mail goes, not at boot.
         Event::listen(NotificationSent::class, fn (NotificationSent $event) => Modules::enabled(Modules::MAIL_LOG) ? MailLogger::notificationSent($event) : null);
