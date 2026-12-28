@@ -9,6 +9,7 @@ use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use YSiteKit\Errors\RequestContext;
 
 /**
  * Records every e-mail sent (the mail-log module): a mail notification when
@@ -58,6 +59,7 @@ final class MailLogger
             'notification_class' => $class,
             'channel' => 'mail',
             'subject' => $email ? (mb_substr((string) $email->getSubject(), 0, 255) ?: null) : null,
+            'request_id' => RequestContext::id(),
             'sent_at' => now(),
         ]);
     }

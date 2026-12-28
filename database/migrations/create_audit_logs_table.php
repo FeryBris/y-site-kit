@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('subject_label')->nullable();
             $table->json('changes')->nullable();
             $table->string('ip', 45)->nullable();
+            $table->string('request_id', 64)->nullable()->index();
             $table->timestamp('created_at')->useCurrent();
             $table->index(['created_at']);
             $table->index(['subject_type']);

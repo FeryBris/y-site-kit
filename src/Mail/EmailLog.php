@@ -21,6 +21,7 @@ class EmailLog extends Model
         'notification_class',
         'channel',
         'subject',
+        'request_id',
         'sent_at',
     ];
 

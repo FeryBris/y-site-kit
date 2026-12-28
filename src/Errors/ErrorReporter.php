@@ -85,6 +85,8 @@ final class ErrorReporter
             'url' => $request ? Str::limit($request->fullUrlWithoutQuery((array) config('y-site-kit.errors.hidden_query', ['key'])), 2000, '') : 'console',
             'method' => $request?->method(),
             'user_id' => $request?->user()?->getKey(),
+            // The last occurrence's request - its e-mails and audit entries.
+            'request_id' => RequestContext::id(),
             'trace' => Str::limit($exception->getTraceAsString(), 8000),
             'last_seen_at' => now(),
             // A resolved error that comes back is open again.

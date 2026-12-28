@@ -2,7 +2,12 @@
 
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use YSiteKit\Audit\AuditLog;
+use YSiteKit\Errors\ErrorLog;
+use YSiteKit\Errors\ErrorReporter;
+use YSiteKit\Mail\EmailLog;
 
 beforeEach(function () {
     $this->loadLaravelMigrations();
@@ -28,4 +33,21 @@ it('keeps a request id the proxy sent, and adds nothing without the errors modul
     Context::flush();
     config(['y-site-kit.modules' => []]);
     expect($this->get('/context')->json())->toBe([]);
+});
+
+it('stores the request id on the request\'s errors, e-mails and audit entries', function () {
+    $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
+    $this->withoutDefer();
+    config(['y-site-kit.modules' => ['errors', 'mail-log', 'audit'], 'mail.default' => 'array', 'y-site-kit.errors.mail' => false]);
+    $user = User::forceCreate(['name' => 'X', 'email' => 'x@example.test', 'password' => 'x']);
+    $this->actingAs($user);
+    Context::add('request_id', 'req-1');
+
+    ErrorReporter::record(new RuntimeException('Broken'));
+    Mail::raw('Hi', fn ($message) => $message->to('a@example.test')->subject('Hi'));
+    AuditLog::record('updated', $user);
+
+    expect(ErrorLog::sole()->request_id)->toBe('req-1')
+        ->and(EmailLog::sole()->request_id)->toBe('req-1')
+        ->and(AuditLog::sole()->request_id)->toBe('req-1');
 });

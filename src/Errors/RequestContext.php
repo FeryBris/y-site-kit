@@ -23,7 +23,8 @@ final class RequestContext
         }
 
         if (! Context::has('request_id')) {
-            Context::add('request_id', (string) ($event->request->headers->get('X-Request-Id') ?: Str::uuid()));
+            // A proxy's id is kept, cut to the column's 64 characters.
+            Context::add('request_id', mb_substr((string) ($event->request->headers->get('X-Request-Id') ?: Str::uuid()), 0, 64));
         }
         Context::add('route', $event->route->getName() ?? $event->route->uri());
         Context::add('method', $event->request->method());

@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('notification_class');
             $table->string('channel')->default('mail');
             $table->string('subject')->nullable();
+            $table->string('request_id', 64)->nullable()->index();
             $table->timestamp('sent_at')->useCurrent();
             $table->timestamps();
             $table->index(['notifiable_type', 'notifiable_id', 'notification_class'], 'email_logs_notifiable_notification_idx');

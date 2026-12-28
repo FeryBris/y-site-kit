@@ -24,6 +24,7 @@ class ErrorLog extends Model
         'url',
         'method',
         'user_id',
+        'request_id',
         'trace',
         'occurrences',
         'first_seen_at',

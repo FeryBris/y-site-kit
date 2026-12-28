@@ -4,6 +4,7 @@ namespace YSiteKit\Audit;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use YSiteKit\Errors\RequestContext;
 use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Modules;
 
@@ -27,6 +28,7 @@ class AuditLog extends Model
         'subject_label',
         'changes',
         'ip',
+        'request_id',
     ];
 
     protected function casts(): array
@@ -70,6 +72,7 @@ class AuditLog extends Model
             'subject_label' => $label,
             'changes' => $changes,
             'ip' => request()?->ip(),
+            'request_id' => RequestContext::id(),
         ]);
     }
 
@@ -88,6 +91,7 @@ class AuditLog extends Model
             'subject_id' => $user->getKey(),
             'subject_label' => self::nameOf($user),
             'ip' => request()?->ip(),
+            'request_id' => RequestContext::id(),
         ]);
     }
 

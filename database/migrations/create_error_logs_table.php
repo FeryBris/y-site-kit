@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('url', 2048)->nullable();
             $table->string('method', 10)->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('request_id', 64)->nullable()->index();
             $table->text('trace')->nullable();
             $table->unsignedInteger('occurrences')->default(1);
             $table->timestamp('first_seen_at')->useCurrent();
