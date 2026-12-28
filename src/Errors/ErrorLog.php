@@ -2,6 +2,8 @@
 
 namespace YSiteKit\Errors;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ErrorLog extends Model
 {
+    use MassPrunable;
+
     public $timestamps = false;
 
     protected $table = 'error_logs';
@@ -33,15 +37,20 @@ class ErrorLog extends Model
     ];
 
     /**
-     * Deletes resolved errors after `errors.resolved_days` and any quiet for
-     * `errors.quiet_days`; returns how many.
+     * What's old (y-site-kit:prune): resolved errors after
+     * `errors.resolved_days`, any quiet for `errors.quiet_days`.
      */
-    public static function pruneOld(): int
+    public function prunable(): Builder
     {
         return static::query()
             ->where(fn ($q) => $q->where('resolved_at', '<', now()->subDays((int) config('y-site-kit.errors.resolved_days', 30)))
-                ->orWhere('last_seen_at', '<', now()->subDays((int) config('y-site-kit.errors.quiet_days', 90))))
-            ->delete();
+                ->orWhere('last_seen_at', '<', now()->subDays((int) config('y-site-kit.errors.quiet_days', 90))));
+    }
+
+    /** Deletes what prunable() selects; returns how many. */
+    public static function pruneOld(): int
+    {
+        return (new static)->pruneAll();
     }
 
     protected function casts(): array

@@ -39,6 +39,7 @@ use YSiteKit\PageViews\MarkBots;
 use YSiteKit\PageViews\UpdateCountryFile;
 use YSiteKit\Performance\HttpCalls;
 use YSiteKit\Performance\SlowQueries;
+use YSiteKit\Pruning\PruneOld;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\WorkerHeartbeat;
@@ -109,7 +110,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, PruneOld::class]);
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
             // For a new site; one that has the table keeps its own migration.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'y-site-kit-migrations');

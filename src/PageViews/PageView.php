@@ -3,6 +3,7 @@
 namespace YSiteKit\PageViews;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PageView extends Model
 {
+    use MassPrunable;
+
     protected $table = 'page_views';
 
     protected $fillable = [
@@ -37,6 +40,15 @@ class PageView extends Model
         'status',
         'is_suspicious',
     ];
+
+    /**
+     * What's old (y-site-kit:prune): visits older than `page_views.keep_months`
+     * (14) - the privacy policy says how long they're kept.
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subMonths((int) config('y-site-kit.page_views.keep_months', 14)));
+    }
 
     /** An attack probe is marked as it's stored, however it's stored (the threats module). */
     protected static function booted(): void

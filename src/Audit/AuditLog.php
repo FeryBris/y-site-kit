@@ -2,6 +2,8 @@
 
 namespace YSiteKit\Audit;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use YSiteKit\Errors\RequestContext;
@@ -11,10 +13,12 @@ use YSiteKit\Modules;
 /**
  * One create / update / delete of an Auditable model, or another admin
  * action (a login as someone else, a login) - Záznam zmien, the audit
- * module. Never edited; old entries go with pruneOld().
+ * module. Never edited; old entries go with y-site-kit:prune (prunable()).
  */
 class AuditLog extends Model
 {
+    use MassPrunable;
+
     public const UPDATED_AT = null;
 
     protected $table = 'audit_logs';
@@ -95,12 +99,16 @@ class AuditLog extends Model
         ]);
     }
 
-    /** Deletes the entries older than `audit_log.retention_months`; returns how many. */
+    /** What's old (y-site-kit:prune): entries older than `audit_log.retention_months`. */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subMonths((int) config('y-site-kit.audit_log.retention_months', 12)));
+    }
+
+    /** Deletes what prunable() selects; returns how many. */
     public static function pruneOld(): int
     {
-        $months = (int) config('y-site-kit.audit_log.retention_months', 12);
-
-        return static::query()->where('created_at', '<', now()->subMonths($months))->delete();
+        return (new static)->pruneAll();
     }
 
     /** What the log calls a user: full name, name or e-mail. */

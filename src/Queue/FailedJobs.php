@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Old failed queue jobs (failed_jobs) - kept `queue.failed_days` days, so the
- * table doesn't grow forever while the other logs are pruned. The site
- * schedules pruneOld() daily, beside its other prune tasks.
+ * table doesn't grow forever while the other logs are pruned - by
+ * y-site-kit:prune, with them.
  */
 final class FailedJobs
 {

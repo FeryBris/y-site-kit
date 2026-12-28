@@ -99,6 +99,8 @@ return [
         'enabled' => (bool) env('LOG_PAGE_VIEWS', false),
         // The site's model (extends YSiteKit\PageViews\PageView).
         'model' => null,
+        // Visits older than this go (y-site-kit:prune); the privacy policy says so.
+        'keep_months' => (int) env('PAGE_VIEWS_KEEP_MONTHS', 14),
         // The error page's key (404 / 403 / 500 go there, attemptedUrl kept).
         'error_page' => 'web.error.index',
         // Each visit's country from its IP (VisitCountry) - the site has a

@@ -2,6 +2,8 @@
 
 namespace YSiteKit\Mail;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -12,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class EmailLog extends Model
 {
+    use MassPrunable;
+
     protected $table = 'email_logs';
 
     protected $fillable = [
@@ -51,11 +55,15 @@ class EmailLog extends Model
             ->exists();
     }
 
-    /** Deletes the entries older than `mail_log.retention_months`; returns how many. */
+    /** What's old (y-site-kit:prune): entries older than `mail_log.retention_months`. */
+    public function prunable(): Builder
+    {
+        return static::query()->where('sent_at', '<', now()->subMonths((int) config('y-site-kit.mail_log.retention_months', 12)));
+    }
+
+    /** Deletes what prunable() selects; returns how many. */
     public static function pruneOld(): int
     {
-        $months = (int) config('y-site-kit.mail_log.retention_months', 12);
-
-        return static::query()->where('sent_at', '<', now()->subMonths($months))->delete();
+        return (new static)->pruneAll();
     }
 }
