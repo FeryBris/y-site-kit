@@ -1,6 +1,7 @@
 # y-site-kit
 
 - Health status
+- Slow requests and queries
 - Scheduler monitoring
 - What must run on the server (scheduler, queue, Reverb) and whether it does
 - Error monitoring

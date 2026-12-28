@@ -66,6 +66,14 @@ return [
         'stale_minutes' => (int) env('SCHEDULER_STALE_MINUTES', env('APP_ENV') === 'production' ? 15 : 0),
     ],
 
+    // Slow requests and queries (YSiteKit\Performance) - listed on Chyby for
+    // KEEP_DAYS days, and into the slow_requests / slow_queries log files
+    // when the site has those channels. 0 = off.
+    'slow' => [
+        'request_ms' => (int) env('SLOW_REQUEST_MS', 3000),
+        'query_ms' => (int) env('SLOW_QUERY_MS', 1500),
+    ],
+
     'errors' => [
         'enabled' => true,
         // E-mail a new or returning error, at most once per error per hour -

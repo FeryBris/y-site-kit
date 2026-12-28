@@ -5,6 +5,7 @@ namespace YSiteKit;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as FrameworkMaintenance;
 use Illuminate\Mail\Events\MessageSent;
@@ -34,6 +35,7 @@ use YSiteKit\Maintenance\PreventRequestsDuringMaintenance;
 use YSiteKit\PageViews\FillVisitCountries;
 use YSiteKit\PageViews\MarkBots;
 use YSiteKit\PageViews\UpdateCountryFile;
+use YSiteKit\Performance\SlowQueries;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\WorkerHeartbeat;
@@ -64,6 +66,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
 
         // The errors module: a request id, the route and the user on every log line (Laravel's Context).
+        Event::listen(QueryExecuted::class, fn (QueryExecuted $query) => Modules::enabled(Modules::ERRORS) ? SlowQueries::queried($query) : null);
         Event::listen(RouteMatched::class, [RequestContext::class, 'routeMatched']);
         Event::listen(Authenticated::class, [RequestContext::class, 'authenticated']);
 
