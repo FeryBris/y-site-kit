@@ -3,6 +3,7 @@
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,7 @@ use YSiteKit\PageViews\PageView;
 use YSiteKit\PageViews\PageViewRecorder;
 use YSiteKit\PageViews\StaffVisits;
 use YSiteKit\PageViews\VisitCountry;
+use YSiteKit\PageViews\VisitFilters;
 
 const DESKTOP_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
@@ -168,4 +170,84 @@ it('downloads the country file and fills in older visits', function () {
 
     @unlink($file);
     @rmdir(dirname($file));
+});
+
+function visitAt(string $at, array $attributes = []): PageView
+{
+    return PageView::forceCreate(['ip' => '81.2.69.1', 'page_key' => 'web.page', 'device_type' => 'desktop', 'is_suspicious' => false, 'created_at' => $at, 'updated_at' => $at, ...$attributes]);
+}
+
+it('reads the filters from the address and leaves out what is not a choice', function () {
+    config(['y-site-kit.page_views.country' => true]);
+    $request = Request::create('/', 'GET', ['obdobie' => '7', 'zariadenie' => 'mobile', 'stranka' => 'web.page', 'krajina' => 'sk']);
+
+    expect(VisitFilters::fromRequest($request)->toArray())->toBe(['period' => '7', 'device' => 'mobile', 'page' => 'web.page', 'country' => 'SK'])
+        ->and(VisitFilters::fromRequest($request)->query())->toBe(['obdobie' => '7', 'zariadenie' => 'mobile', 'stranka' => 'web.page', 'krajina' => 'SK'])
+        ->and(VisitFilters::fromRequest(Request::create('/', 'GET', ['obdobie' => 'x', 'zariadenie' => 'fridge']), defaultPeriod: '30')->toArray())
+        ->toBe(['period' => '30', 'device' => '', 'page' => '', 'country' => '']);
+
+    // A site may rename them; the country only when the site keeps countries.
+    config(['y-site-kit.page_views.filters' => ['query' => ['period' => 'period'], 'periods' => ['7d' => '7d']], 'y-site-kit.page_views.country' => false]);
+    expect(VisitFilters::fromRequest(Request::create('/', 'GET', ['period' => '7d', 'krajina' => 'SK']))->toArray())
+        ->toBe(['period' => '7d', 'device' => '', 'page' => '', 'country' => '']);
+});
+
+it('offers the periods with the months back to the first visit, and the devices, pages and countries', function () {
+    $this->travelTo('2026-12-15 12:00');
+    config(['y-site-kit.page_views.country' => true]);
+    visitAt('2026-10-03 10:00', ['country' => 'CZ', 'page_key' => 'web.b']);
+    visitAt('2026-12-01 10:00', ['country' => 'SK']);
+    app()->setLocale('sk');
+
+    expect(VisitFilters::periods())->toBe([
+        'dnes' => 'Dnes', 7 => 'Posledných 7 dní', 30 => 'Posledných 30 dní', 'rok' => 'Posledný rok',
+        '2026-12' => 'december 2026', '2026-11' => 'november 2026', '2026-10' => 'október 2026',
+    ])
+        ->and(array_keys(VisitFilters::periods(withToday: false, withMonths: false)))->toBe([7, 30, 'rok'])
+        ->and(VisitFilters::devices())->toBe(['desktop' => 'Počítač', 'mobile' => 'Mobil', 'tablet' => 'Tablet'])
+        ->and(VisitFilters::pages(fn (string $key) => $key === 'web.b' ? 'Bé' : null))->toBe(['web.b' => 'Bé', 'web.page' => 'web.page'])
+        ->and(array_keys(VisitFilters::countries()))->toBe(['CZ', 'SK'])
+        ->and(VisitFilters::options(['a' => 'A']))->toBe([['value' => 'a', 'label' => 'A']]);
+});
+
+it('narrows the visits to whole days of the period, the device, the page and the country', function () {
+    $this->travelTo('2026-12-15 12:00');
+    config(['y-site-kit.page_views.country' => true]);
+    visitAt('2026-12-15 00:10');
+    visitAt('2026-12-09 00:10', ['device_type' => 'mobile']);
+    visitAt('2026-12-08 23:50', ['country' => 'CZ']);
+    visitAt('2026-11-20 10:00', ['page_key' => 'web.other']);
+
+    $count = fn (array $filters) => (new VisitFilters(...$filters))->apply(PageView::query()->real())->count();
+
+    expect($count(['period' => 'dnes']))->toBe(1)
+        ->and($count(['period' => '7']))->toBe(2)
+        ->and($count(['period' => '30']))->toBe(4)
+        ->and($count(['period' => '2026-11']))->toBe(1)
+        ->and($count(['device' => 'mobile']))->toBe(1)
+        ->and($count(['page' => 'web.other']))->toBe(1)
+        ->and($count(['country' => 'CZ']))->toBe(1)
+        ->and((new VisitFilters('dnes', 'mobile'))->apply(PageView::query(), withPeriod: false)->count())->toBe(1)
+        ->and((new VisitFilters('7', 'mobile', 'web.page', 'CZ'))->activeCount())->toBe(3);
+});
+
+it('charts the period per day, the year per month, the empty ones too', function () {
+    $this->travelTo('2026-12-15 12:00');
+    app()->setLocale('sk');
+    visitAt('2026-12-15 08:00');
+    visitAt('2026-12-15 09:00');
+    visitAt('2026-12-14 09:00', ['ip' => '81.2.69.2']);
+    visitAt('2026-02-10 09:00');
+
+    $week = VisitFilters::chart(PageView::query()->real(), '7');
+    $year = VisitFilters::chart(PageView::query()->real(), 'rok');
+
+    expect($week)->toHaveCount(7)
+        ->and($week[0])->toBe(['date' => '2026-12-09', 'label' => '9', 'title' => '9. 12. 2026', 'views' => 0, 'visitors' => 0])
+        ->and($week[6])->toMatchArray(['date' => '2026-12-15', 'views' => 2, 'visitors' => 1])
+        ->and($year)->toHaveCount(12)
+        ->and($year[0])->toMatchArray(['date' => '2026-01', 'views' => 0])
+        ->and($year[1])->toMatchArray(['date' => '2026-02', 'views' => 1])
+        ->and($year[11])->toMatchArray(['date' => '2026-12', 'title' => 'december 2026', 'views' => 3, 'visitors' => 2])
+        ->and(VisitFilters::chart(PageView::query()->real(), '2026-12'))->toHaveCount(15);
 });

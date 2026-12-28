@@ -91,6 +91,13 @@ return [
         'country' => false,
         // Where the DB-IP file goes (default storage/app/geo/dbip-country-lite.mmdb).
         'country_file' => null,
+        // Návštevnosť's filters in the address (VisitFilters): the names
+        // (default obdobie, zariadenie, stranka, krajina) and the periods'
+        // values (today => dnes, 7d => 7, 30d => 30, year => rok).
+        'filters' => [
+            'query' => [],
+            'periods' => [],
+        ],
     ],
 
     'mail_log' => [
