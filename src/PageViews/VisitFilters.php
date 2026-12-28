@@ -61,8 +61,8 @@ final class VisitFilters
         return new self(
             period: array_key_exists($period, $periods ?? self::periods()) ? $period : $defaultPeriod,
             device: in_array($value('device'), self::DEVICES, true) ? $value('device') : '',
-            // Any page the visits have - pages() names them for the choice.
-            page: $page !== '' && strlen($page) <= 255 ? $page : '',
+            // A page the visits have (pages() names them for the choice).
+            page: $page !== '' && strlen($page) <= 255 && PageView::query()->real()->where('page_key', $page)->exists() ? $page : '',
             country: VisitCountry::isEnabled() && preg_match('/^[A-Z]{2}$/', $country) ? $country : '',
         );
     }

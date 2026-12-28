@@ -179,11 +179,12 @@ function visitAt(string $at, array $attributes = []): PageView
 
 it('reads the filters from the address and leaves out what is not a choice', function () {
     config(['y-site-kit.page_views.country' => true]);
+    visitAt('2026-12-01 10:00');
     $request = Request::create('/', 'GET', ['obdobie' => '7', 'zariadenie' => 'mobile', 'stranka' => 'web.page', 'krajina' => 'sk']);
 
     expect(VisitFilters::fromRequest($request)->toArray())->toBe(['period' => '7', 'device' => 'mobile', 'page' => 'web.page', 'country' => 'SK'])
         ->and(VisitFilters::fromRequest($request)->query())->toBe(['obdobie' => '7', 'zariadenie' => 'mobile', 'stranka' => 'web.page', 'krajina' => 'SK'])
-        ->and(VisitFilters::fromRequest(Request::create('/', 'GET', ['obdobie' => 'x', 'zariadenie' => 'fridge']), defaultPeriod: '30')->toArray())
+        ->and(VisitFilters::fromRequest(Request::create('/', 'GET', ['obdobie' => 'x', 'zariadenie' => 'fridge', 'stranka' => 'web.none']), defaultPeriod: '30')->toArray())
         ->toBe(['period' => '30', 'device' => '', 'page' => '', 'country' => '']);
 
     // A site may rename them; the country only when the site keeps countries.
