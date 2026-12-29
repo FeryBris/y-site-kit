@@ -46,6 +46,32 @@ class ImagePreset
         ];
     }
 
+    /**
+     * Whether an image this wide gets the default variants: not when it is
+     * narrower than `media.variants_min_width` (null = every image does, as
+     * does one whose width isn't known). A site storing many tiny icons sets
+     * it - they would only get copies of themselves.
+     */
+    public static function wantsDefaults(int|string|null $width): bool
+    {
+        $min = config('y-site-kit.media.variants_min_width');
+
+        return $min === null || $width === null || (int) $width >= (int) $min;
+    }
+
+    /**
+     * The variants to make of an image this wide: the given ones without the
+     * default sizes when it is too small for them (wantsDefaults()); other
+     * variants (a site's crops, the sharing picture) stay.
+     *
+     * @param  array<string, array<string, mixed>>  $variants
+     * @return array<string, array<string, mixed>>
+     */
+    public static function forWidth(array $variants, int|string|null $width): array
+    {
+        return self::wantsDefaults($width) ? $variants : array_diff_key($variants, self::defaults());
+    }
+
     /** @return array<string, mixed> */
     public static function share(): array
     {

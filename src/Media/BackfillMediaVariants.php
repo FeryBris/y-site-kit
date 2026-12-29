@@ -8,7 +8,8 @@ use YSiteKit\Modules;
 /**
  * Makes the default variants an image is missing - after a new size joins
  * `media.variants`, images uploaded before have only the older ones. Only
- * the missing sizes are made; the existing ones stay.
+ * the missing sizes are made; the existing ones stay. An image narrower
+ * than `media.variants_min_width` is left out (it gets no default sizes).
  */
 class BackfillMediaVariants extends Command
 {
@@ -32,6 +33,7 @@ class BackfillMediaVariants extends Command
             ->where('mime_type', 'like', 'image/%')
             ->whereNotNull('original_sha256')
             ->get()
+            ->filter(fn (MediaFile $media) => ImagePreset::wantsDefaults($media->width))
             ->map(fn (MediaFile $media) => [$media, array_diff_key($defaults, $media->variants ?? [])])
             ->filter(fn (array $target) => $target[1] !== []);
 

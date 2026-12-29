@@ -15,8 +15,9 @@ use YSiteKit\Queue\RunQueueController;
 /**
  * Makes an image's variants (ImagePreset) from the stored original, around
  * its focal point, and merges them into `variants` - a job may make only
- * some (the sharing picture), the rest stay. On the `media` queue:
- * /run-schedule starts one only with time to spare.
+ * some (the sharing picture), the rest stay. An image narrower than
+ * `media.variants_min_width` gets none of the default sizes. On the `media`
+ * queue: /run-schedule starts one only with time to spare.
  */
 class GenerateMediaVariantsJob implements ShouldBeUnique, ShouldQueue
 {
@@ -54,6 +55,15 @@ class GenerateMediaVariantsJob implements ShouldBeUnique, ShouldQueue
     public function handle(ImageProcessor $processor, MediaHasher $hasher): void
     {
         $this->media->refresh();
+
+        // Too small for the default sizes: only the other variants, if any.
+        $this->variants = ImagePreset::forWidth($this->variants, $this->media->width);
+
+        if ($this->variants === []) {
+            $this->media->update(['status' => MediaStatus::Completed, 'processed_at' => now(), 'processing_error' => null]);
+
+            return;
+        }
 
         try {
             $this->media->update(['status' => MediaStatus::Processing, 'processing_error' => null]);

@@ -60,6 +60,10 @@ return [
         // medium 800, large 1600, a blurred 50 px preview. A new one: then
         // php artisan media:backfill-variants.
         'variants' => null,
+        // An image narrower than this (px) gets none of those variants - a
+        // site storing many tiny icons; its other variants (crops, the
+        // sharing picture) are still made. null = every image gets them.
+        'variants_min_width' => null,
         // The sharing picture (og:image), null = 1200 x 630 around the focal point.
         'share' => null,
         // The proportional sizes in srcset, smallest first (null = small, medium, large).

@@ -380,3 +380,32 @@ it('uses the site\'s model', function () {
 });
 
 class TestSiteMediaFile extends MediaFile {}
+
+it('makes no default variants of an image narrower than the setting, its other ones still', function () {
+    config(['y-site-kit.media.variants_min_width' => 201]);
+
+    $icon = media()->upload(UploadedFile::fake()->image('icon.jpg', 56, 56))->fresh();
+    $edge = media()->upload(UploadedFile::fake()->image('edge.jpg', 201, 201))->fresh();
+
+    expect($icon->variants)->toBeEmpty()
+        ->and($icon->status)->toBe(MediaStatus::Completed)
+        ->and(array_keys($edge->variants))->toBe(['thumbnail', 'small', 'medium', 'large', 'preview']);
+
+    GenerateMediaVariantsJob::dispatchSync($icon, ['thumbnail' => ImagePreset::THUMBNAIL, 'card' => ['width' => 40, 'quality' => 80]]);
+
+    expect(array_keys($icon->fresh()->variants))->toBe(['card']);
+});
+
+it('backfills no default variants of an image narrower than the setting', function () {
+    Queue::fake();
+    config(['y-site-kit.media.variants_min_width' => 201]);
+    imageRow(['width' => 56]);
+    $photo = imageRow(['width' => 800]);
+    $unknown = imageRow();
+
+    $this->artisan('media:backfill-variants', ['--queue' => true])->assertSuccessful();
+
+    Queue::assertPushed(GenerateMediaVariantsJob::class, 2);
+    Queue::assertPushed(GenerateMediaVariantsJob::class, fn ($job) => $job->media->is($photo));
+    Queue::assertPushed(GenerateMediaVariantsJob::class, fn ($job) => $job->media->is($unknown));
+});
