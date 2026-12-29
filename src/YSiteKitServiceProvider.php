@@ -46,6 +46,8 @@ use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\WorkerHeartbeat;
 use YSiteKit\Search\SearchProviders;
+use YSiteKit\UiTexts\DbTranslationLoader;
+use YSiteKit\UiTexts\UiTexts;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -64,6 +66,10 @@ class YSiteKitServiceProvider extends ServiceProvider
         $this->app->bind(SiteStatus::class, fn ($app) => $app->make(
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
         ));
+
+        // The ui-texts module: lang.{group} UI texts over the lang files
+        // (the loader passes the files through while the module is off).
+        $this->app->extend('translation.loader', fn ($loader) => new DbTranslationLoader($loader));
 
         // With the maintenance module, the kit's middleware in Laravel's place.
         $this->app->bind(FrameworkMaintenance::class, fn ($app) => Modules::enabled(Modules::MAINTENANCE)
@@ -117,6 +123,10 @@ class YSiteKitServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
+            // Only with the module: a site that hasn't switched keeps its own ui-texts:* commands.
+            if (Modules::enabled(Modules::UI_TEXTS)) {
+                $this->commands(UiTexts::commands());
+            }
             $this->publishes([__DIR__.'/../config/y-site-kit.php' => config_path('y-site-kit.php')], 'y-site-kit-config');
             // For a new site; one that has the table keeps its own migration.
             $this->publishesMigrations([__DIR__.'/../database/migrations' => database_path('migrations')], 'y-site-kit-migrations');

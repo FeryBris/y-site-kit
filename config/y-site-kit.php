@@ -35,7 +35,10 @@ return [
     // 'admin-search' - the admin's quick search: the site's SearchProviders,
     //                  each only for those who may see it (Search\AdminSearch);
     // 'media' - the media library's engine: uploads, image variants, the
-    //           backfill and orphan commands, upload limits (Media\MediaFileService).
+    //           backfill and orphan commands, upload limits (Media\MediaFileService);
+    // 'ui-texts' - the page texts, images, files and icons by context, their
+    //              cache, the lang file overrides and the ui-texts:* commands
+    //              (UiTexts\UiResourceService, UiText, DbTranslationLoader).
     'modules' => [],
 
     'media' => [
@@ -77,6 +80,57 @@ return [
         'upload_fields' => ['file', 'files', 'photo', 'photos', 'image', 'images', 'snapshot', 'snapshots', 'avatar'],
         // media:prune-orphans leaves files younger than this (an upload in progress).
         'orphan_hours' => 24,
+    ],
+
+    'ui_texts' => [
+        // The site's models (extending YSiteKit\UiTexts\UiText, UiImage,
+        // UiFile, UiIcon; default App\Models\UiText ... when they exist).
+        'models' => [
+            'text' => null,
+            'image' => null,
+            'file' => null,
+            'icon' => null,
+        ],
+        // The site's languages: a class with static default() and active()
+        // (default App\Support\Locales when it exists; else the languages
+        // module, else app.locale).
+        'locales' => null,
+        // The texts the code ships with (a UiTextSource): FreshUiTexts runs
+        // the migrations and *UiTextSeeder into an in-memory SQLite;
+        // JsonUiTexts reads {language}.json from json_directory.
+        'source' => null,
+        'seeders_path' => null, // database/seeders
+        'seeders_namespace' => 'Database\\Seeders',
+        'json_directory' => null, // database/seeders/data/ui-texts
+        // lang.{group} rows override lang/{locale}/{group}.php (DbTranslationLoader);
+        // LangUiTextSeeder seeds these groups.
+        'translation_overrides' => true,
+        'lang_groups' => ['messages', 'validation-messages'],
+        // How long a page's UI content stays cached (a change flushes it anyway).
+        'cache_seconds' => 86400,
+        // The admin routes the edit-mode dialogs post to (a missing one: null).
+        'routes' => [
+            'texts' => 'admin.content.texts.store',
+            'texts_history' => 'admin.content.texts.history',
+            'images' => 'admin.content.images.store',
+            'images_history' => 'admin.content.images.history',
+            'files' => 'admin.content.files.store',
+        ],
+        // A picked file in the edit-mode data (default App\Http\Resources\MediaFileResource when it exists).
+        'media_resource' => null,
+        // Icons' SVG: a class with static payload(['name' => .., 'weight' => ..])
+        // (default App\Support\IconRegistry when it exists).
+        'icon_registry' => null,
+        // ui-texts:unused: the site's pages (a callable, keys = page names)
+        // and the code it scans (null = resources/scripts, resources/views,
+        // app, config, routes).
+        'pages' => 'App\\Helpers\\PageInfoHelper::getPages',
+        'source_paths' => null,
+        // ui-texts:generate-types writes here (null = resources/scripts/types/uiTexts.generated.ts).
+        'types_path' => null,
+        // ui-images:seed / ui-files:seed read these (null = database/data/ui_images.json, ui_files.json).
+        'images_file' => null,
+        'files_file' => null,
     ],
 
     'search' => [
