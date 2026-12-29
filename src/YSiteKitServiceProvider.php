@@ -4,6 +4,7 @@ namespace YSiteKit;
 
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -58,7 +59,11 @@ class YSiteKitServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/y-site-kit.php', 'y-site-kit');
+        // The site's settings over the kit's at every depth (mergeConfigFrom
+        // is shallow: a site's `ui_texts` would lose the kit's other keys).
+        if (! ($this->app instanceof CachesConfiguration && $this->app->configurationIsCached())) {
+            KitConfig::apply($this->app->make('config'));
+        }
 
         // The admin-search module's groups - the config's, then those the site adds.
         $this->app->singleton(SearchProviders::class);
