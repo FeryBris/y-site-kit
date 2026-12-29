@@ -12,6 +12,7 @@
         "illuminate/http": "^13.0",
         "illuminate/routing": "^13.0",
         "illuminate/support": "^13.0",
+        "intervention/image": "^4.0",
         "maxmind-db/reader": "^1.11"
     },
     "require-dev": {

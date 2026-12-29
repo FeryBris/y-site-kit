@@ -45,6 +45,8 @@ final class Modules
 
     public const ADMIN_SEARCH = 'admin-search';
 
+    public const MEDIA = 'media';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

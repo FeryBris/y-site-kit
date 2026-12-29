@@ -33,8 +33,51 @@ return [
     // 'languages' - the site's languages, the request's language, one domain
     //               per language (Language, SetLocale, LocaleDomains, LocalizedPaths);
     // 'admin-search' - the admin's quick search: the site's SearchProviders,
-    //                  each only for those who may see it (Search\AdminSearch).
+    //                  each only for those who may see it (Search\AdminSearch);
+    // 'media' - the media library's engine: uploads, image variants, the
+    //           backfill and orphan commands, upload limits (Media\MediaFileService).
     'modules' => [],
+
+    'media' => [
+        // The site's model (extends YSiteKit\Media\MediaFile; default
+        // App\Models\MediaFile when it exists).
+        'model' => null,
+        // Images, their variants and the library's files (a private file's
+        // disk is its own: MediaFileService::onDisk()).
+        'disk' => 'public',
+        'folders' => [
+            'images' => 'media/images',
+            'files' => 'media/files',
+            'variants' => 'media/variants',
+        ],
+        // Images are re-encoded to this on upload.
+        'image_extension' => 'webp',
+        // The variants every image gets (name => width, height, fit, quality,
+        // blur...); null = ImagePreset's: thumbnail 200 px square, small 400,
+        // medium 800, large 1600, a blurred 50 px preview. A new one: then
+        // php artisan media:backfill-variants.
+        'variants' => null,
+        // The sharing picture (og:image), null = 1200 x 630 around the focal point.
+        'share' => null,
+        // The proportional sizes in srcset, smallest first (null = small, medium, large).
+        'srcset' => null,
+        // Upload limits in KB (MediaUploadSize): videos, anything else.
+        'max_kb' => 20000,
+        'max_video_kb' => 512000,
+        // What the library takes, read from the content (MediaUploadType); .vtt captions too.
+        'extensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'mp4', 'mov', 'webm'],
+        // An image without its variants this long is stuck (MediaFile::stuck()).
+        'stuck_minutes' => 5,
+        // The guarded route streaming a private disk's file (MediaFile::$url).
+        'private_route' => 'admin.media-files.file',
+        // UsesMedia classes: where files are used (MediaUsage), in the
+        // delete confirmation's order.
+        'usage' => [],
+        // HandleTooLargeUploads: the fields that get the message.
+        'upload_fields' => ['file', 'files', 'photo', 'photos', 'image', 'images', 'snapshot', 'snapshots', 'avatar'],
+        // media:prune-orphans leaves files younger than this (an upload in progress).
+        'orphan_hours' => 24,
+    ],
 
     'search' => [
         // The quick search's groups in their order: SearchProvider classes
