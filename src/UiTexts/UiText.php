@@ -53,13 +53,13 @@ class UiText extends Model
         ];
     }
 
-    /** @return Attribute<string|null, never> */
+    /** @return Attribute<string|null, string|null> */
     protected function value(): Attribute
     {
         return Attribute::get(fn (?string $value): ?string => $value !== null ? html_entity_decode($value) : null);
     }
 
-    /** @return Attribute<string|null, never> */
+    /** @return Attribute<string|null, string|null> */
     protected function oldValue(): Attribute
     {
         return Attribute::get(fn (?string $value): ?string => $value !== null ? html_entity_decode($value) : null);
