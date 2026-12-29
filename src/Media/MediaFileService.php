@@ -16,6 +16,11 @@ use Illuminate\Support\Str;
  * video, captions) is stored as it came. replace() / replaceFile() keep the
  * row, so every record using it shows the new version; delete() removes
  * the files too.
+ *
+ * Generic over the site's model (`media.model`), so static analysis sees it:
+ * a site types its instance as `MediaFileService<\App\Models\MediaFile>`.
+ *
+ * @template TMedia of MediaFile
  */
 class MediaFileService
 {
@@ -48,7 +53,11 @@ class MediaFileService
         };
     }
 
-    /** Any upload: an image goes through the image pipeline, anything else is stored. */
+    /**
+     * Any upload: an image goes through the image pipeline, anything else is stored.
+     *
+     * @return TMedia
+     */
     public function upload(UploadedFile $file, ?string $note = null, ?Model $mediable = null, bool $queue = true, ?UploadedFile $snapshot = null): MediaFile
     {
         if ($this->isImage($file)) {
@@ -59,6 +68,9 @@ class MediaFileService
         return $this->uploadFile(file: $file, note: $note, mediable: $mediable, snapshot: $snapshot);
     }
 
+    /**
+     * @return TMedia
+     */
     public function uploadImage(
         UploadedFile $file,
         ?string $note = null,
@@ -85,6 +97,7 @@ class MediaFileService
                 disk: $this->disk(),
             );
 
+            /** @var TMedia $media */
             $media = Media::model()::create([
                 'note' => $note,
                 'filename' => $stored['filename'],
@@ -123,7 +136,11 @@ class MediaFileService
         });
     }
 
-    /** A PDF, video or captions file, stored as it came. */
+    /**
+     * A PDF, video or captions file, stored as it came.
+     *
+     * @return TMedia
+     */
     public function uploadFile(UploadedFile $file, ?string $note = null, ?Model $mediable = null, ?UploadedFile $snapshot = null): MediaFile
     {
         $folder = Media::folder('files');
@@ -133,6 +150,7 @@ class MediaFileService
         $hash = $this->hasher->storage($path, $this->disk());
 
         return DB::transaction(function () use ($file, $note, $mediable, $path, $filename, $extension, $hash, $snapshot) {
+            /** @var TMedia $media */
             $media = Media::model()::create([
                 'note' => $note,
                 'filename' => $filename,
@@ -165,6 +183,8 @@ class MediaFileService
      * a site's command, as its 'thumbnail' variant - the same crop as an
      * image's. On the media disk whatever the file's own. Never throws: a
      * bad snapshot means no thumbnail, never a failed upload.
+     *
+     * @param  TMedia  $media
      */
     public function attachPdfSnapshot(MediaFile $media, string $snapshotPath): bool
     {
@@ -211,6 +231,9 @@ class MediaFileService
      * An image's new content in place - the same row, so every reference to
      * it (UI images, galleries, events...) shows the new picture. The old
      * files go only after the new ones are committed.
+     *
+     * @param  TMedia  $media
+     * @return TMedia
      */
     public function replace(MediaFile $media, UploadedFile $file): MediaFile
     {
@@ -271,6 +294,9 @@ class MediaFileService
     /**
      * A non-image file's new content in place (a PDF, a video) - same row,
      * disk and folder. A PDF gets its first-page snapshot again.
+     *
+     * @param  TMedia  $media
+     * @return TMedia
      */
     public function replaceFile(MediaFile $media, UploadedFile $file, ?UploadedFile $snapshot = null): MediaFile
     {
@@ -320,12 +346,15 @@ class MediaFileService
      * Makes a stuck image's variants right in this request (no queue worker,
      * or the job died) - each file's; returns those that failed again.
      *
-     * @param  iterable<MediaFile>  $files
-     * @return Collection<int, MediaFile>
+     * @param  iterable<TMedia>  $files
+     * @return Collection<int, TMedia>
      */
     public function reprocess(iterable $files): Collection
     {
-        return collect($files)->reject(function (MediaFile $file): bool {
+        /** @var Collection<int, TMedia> $files */
+        $files = collect($files);
+
+        return $files->reject(function (MediaFile $file): bool {
             try {
                 GenerateMediaVariantsJob::dispatchSync($file, ImagePreset::defaults(), Media::imageExtension());
 
@@ -338,7 +367,12 @@ class MediaFileService
         })->values();
     }
 
-    /** Unlinks a file from the record using it - it stays in the library and can be picked again. */
+    /**
+     * Unlinks a file from the record using it - it stays in the library and can be picked again.
+     *
+     * @param  TMedia  $media
+     * @return TMedia
+     */
     public function detach(MediaFile $media): MediaFile
     {
         $media->mediable()->dissociate();
@@ -347,7 +381,11 @@ class MediaFileService
         return $media;
     }
 
-    /** The row and its files: the file on its own disk, the variants on the media disk. */
+    /**
+     * The row and its files: the file on its own disk, the variants on the media disk.
+     *
+     * @param  TMedia  $media
+     */
     public function delete(MediaFile $media): void
     {
         $this->deleteIfExists($media->path, $media->disk ?? Media::disk());
@@ -362,6 +400,9 @@ class MediaFileService
     /**
      * A stored (non-image) file onto another disk, keeping the row - e.g. a
      * PDF made private goes to the private disk.
+     *
+     * @param  TMedia  $media
+     * @return TMedia
      */
     public function moveToDisk(MediaFile $media, string $disk): MediaFile
     {
@@ -393,6 +434,9 @@ class MediaFileService
         return Str::startsWith((string) $file->getMimeType(), 'image/');
     }
 
+    /**
+     * @param  TMedia  $media
+     */
     public function url(MediaFile $media): string
     {
         return Storage::disk($this->disk())->url($media->path);

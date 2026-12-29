@@ -9,7 +9,8 @@ use YSiteKit\Media\HasMedia;
 /**
  * An image slot on a page (context + key + language), its picked media file
  * through the media module's model (`media.model`). The site's model extends
- * it (`ui_texts.models.image`, default App\Models\UiImage).
+ * it (`ui_texts.models.image`, default App\Models\UiImage), with
+ * `@extends \YSiteKit\UiTexts\UiImage<\App\Models\MediaFile>`.
  *
  * @property string $context
  * @property string $key
@@ -18,10 +19,15 @@ use YSiteKit\Media\HasMedia;
  * @property int|null $recommended_height
  * @property int|null $default_recommended_width
  * @property string $language
+ *
+ * @template TMedia of \YSiteKit\Media\MediaFile = \YSiteKit\Media\MediaFile
  */
 class UiImage extends Model
 {
-    use Auditable, FlushesUiCache, HasMedia;
+    use Auditable, FlushesUiCache;
+
+    /** @use HasMedia<TMedia> */
+    use HasMedia;
 
     protected $table = 'ui_images';
 
