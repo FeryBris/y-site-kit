@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use YSiteKit\Languages\Language;
 use YSiteKit\Media\MediaFile;
 use YSiteKit\Media\MediaStatus;
 use YSiteKit\Tests\Fixtures\TestIconRegistry;
@@ -357,4 +358,30 @@ it('leaves a site\'s existing tables as they are', function () {
 
     expect(Schema::hasColumn('ui_icons', 'own_column'))->toBeTrue()
         ->and(Schema::hasColumn('ui_texts', 'type'))->toBeTrue();
+});
+
+it('gives a text, image or file created without a language the site\'s default - the languages module\'s, else app.locale', function () {
+    // An English site: no Locales class, app.locale en.
+    config(['y-site-kit.ui_texts.locales' => 'Missing\\Locales', 'app.locale' => 'en']);
+
+    expect(UiText::create(['key' => 'title', 'value' => 'Welcome'])->language)->toBe('en')
+        ->and(UiImage::create(['key' => 'hero'])->language)->toBe('en')
+        ->and(UiFile::create(['key' => 'program'])->language)->toBe('en')
+        ->and(UiText::create(['key' => 'lead', 'value' => 'Ahoj', 'language' => 'cs'])->language)->toBe('cs');
+
+    // The languages module's default wins over app.locale.
+    config(['y-site-kit.modules' => ['ui-texts', 'media', 'languages'], 'y-site-kit.languages.model' => Language::class]);
+    Language::query()->insert([
+        ['code' => 'en', 'name' => 'English', 'is_active' => true, 'is_default' => true, 'sort_order' => 1],
+        ['code' => 'sk', 'name' => 'Slovenčina', 'is_active' => true, 'is_default' => false, 'sort_order' => 2],
+    ]);
+    Language::flushCache();
+    config(['app.locale' => 'sk']);
+
+    expect(UiText::create(['key' => 'subtitle', 'value' => 'Hello'])->language)->toBe('en');
+
+    // A Slovak site stays as it was.
+    config(['y-site-kit.ui_texts.locales' => TestLocales::class]);
+    expect(UiText::create(['key' => 'footer', 'value' => 'Pätička'])->language)->toBe('sk');
+    Language::flushCache();
 });

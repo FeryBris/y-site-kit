@@ -16,7 +16,7 @@ return new class extends Migration
                 $table->string('key');
                 $table->longText('value')->nullable();
                 $table->enum('type', ['text', 'html'])->default('text');
-                $table->string('language')->default('sk');
+                $table->string('language')->default(config('app.locale'));
                 $table->timestamps();
                 $table->unique(['context', 'key', 'language']);
             });
@@ -31,7 +31,7 @@ return new class extends Migration
                 $table->unsignedInteger('recommended_width')->nullable();
                 $table->unsignedInteger('recommended_height')->nullable();
                 $table->unsignedInteger('default_recommended_width')->nullable();
-                $table->string('language')->default('sk');
+                $table->string('language')->default(config('app.locale'));
                 $table->timestamps();
                 $table->unique(['context', 'key', 'language']);
             });
@@ -43,7 +43,7 @@ return new class extends Migration
                 $table->string('context')->default('default');
                 $table->string('key');
                 $table->foreignId('media_file_id')->nullable()->constrained()->nullOnDelete();
-                $table->string('language')->default('sk');
+                $table->string('language')->default(config('app.locale'));
                 $table->timestamps();
                 $table->unique(['context', 'key', 'language']);
             });

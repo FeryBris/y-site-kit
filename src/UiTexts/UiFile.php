@@ -21,7 +21,7 @@ use YSiteKit\Media\HasMedia;
  */
 class UiFile extends Model
 {
-    use Auditable, FlushesUiCache;
+    use Auditable, FlushesUiCache, HasDefaultLanguage;
 
     /** @use HasMedia<TMedia> */
     use HasMedia;
@@ -37,6 +37,5 @@ class UiFile extends Model
 
     protected $attributes = [
         'context' => 'default',
-        'language' => 'sk',
     ];
 }

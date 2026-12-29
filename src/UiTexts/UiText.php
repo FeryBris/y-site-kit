@@ -20,7 +20,7 @@ use YSiteKit\Audit\Auditable;
  */
 class UiText extends Model
 {
-    use Auditable, FlushesUiCache;
+    use Auditable, FlushesUiCache, HasDefaultLanguage;
 
     protected $table = 'ui_texts';
 
@@ -34,11 +34,11 @@ class UiText extends Model
 
     /**
      * PHP-level mirror of the DB column defaults, so a fresh in-memory
-     * instance already has these before the "saved" event runs.
+     * instance already has these before the "saved" event runs. The
+     * language is the site's default, set on create (HasDefaultLanguage).
      */
     protected $attributes = [
         'context' => 'default',
-        'language' => 'sk',
     ];
 
     public function auditLabel(): ?string

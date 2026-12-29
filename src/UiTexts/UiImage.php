@@ -24,7 +24,7 @@ use YSiteKit\Media\HasMedia;
  */
 class UiImage extends Model
 {
-    use Auditable, FlushesUiCache;
+    use Auditable, FlushesUiCache, HasDefaultLanguage;
 
     /** @use HasMedia<TMedia> */
     use HasMedia;
@@ -43,7 +43,6 @@ class UiImage extends Model
 
     protected $attributes = [
         'context' => 'default',
-        'language' => 'sk',
     ];
 
     public function auditLabel(): ?string
