@@ -43,6 +43,8 @@ final class Modules
 
     public const LANGUAGES = 'languages';
 
+    public const ADMIN_SEARCH = 'admin-search';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

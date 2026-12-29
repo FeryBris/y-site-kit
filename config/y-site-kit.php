@@ -31,8 +31,20 @@ return [
     // 'access' - roles and permissions from the site's permission config
     //            (Access, HasRoles, Role, Permission, access:sync);
     // 'languages' - the site's languages, the request's language, one domain
-    //               per language (Language, SetLocale, LocaleDomains, LocalizedPaths).
+    //               per language (Language, SetLocale, LocaleDomains, LocalizedPaths);
+    // 'admin-search' - the admin's quick search: the site's SearchProviders,
+    //                  each only for those who may see it (Search\AdminSearch).
     'modules' => [],
+
+    'search' => [
+        // The quick search's groups in their order: SearchProvider classes
+        // (a service provider may add more: SearchProviders::add()).
+        'providers' => [],
+        // Results per group, the shortest query searched, the longest kept.
+        'per_provider' => 6,
+        'min_length' => 2,
+        'max_length' => 100,
+    ],
 
     'access' => [
         // The site's config file with `permissions`, `roles` and `routes`.

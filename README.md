@@ -23,3 +23,4 @@
 - Queue runner for the host's cron (/run-schedule) and its numbers
 - Roles and permissions from config
 - Languages (the request's language, one domain per language)
+- Admin quick search (the site's search providers, each only for those who may see it)

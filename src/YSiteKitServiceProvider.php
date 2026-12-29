@@ -43,6 +43,7 @@ use YSiteKit\Pruning\PruneOld;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
 use YSiteKit\Queue\WorkerHeartbeat;
+use YSiteKit\Search\SearchProviders;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -54,6 +55,9 @@ class YSiteKitServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/y-site-kit.php', 'y-site-kit');
+
+        // The admin-search module's groups - the config's, then those the site adds.
+        $this->app->singleton(SearchProviders::class);
 
         $this->app->bind(SiteStatus::class, fn ($app) => $app->make(
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
