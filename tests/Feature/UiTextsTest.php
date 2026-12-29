@@ -285,6 +285,33 @@ it('lists the texts no code uses, and with the seeders where there is no code', 
         ->and(UiText::where('context', 'ui.page-titles')->pluck('key')->all())->toBe(['web.home.index']);
 });
 
+it('counts a template string as a key only when it could build one, so value formatting doesn\'t hide stale keys', function () {
+    config(['y-site-kit.ui_texts.source_paths' => [__DIR__.'/../Fixtures/ui-code-templates']]);
+    uiText('page.timeline', 'title', 'Časová os');
+    uiText('page.timeline', 'step.pull.label', 'Pull');
+    uiText('page.timeline', 'boss.id', 'ID');
+    uiText('page.timeline', 'bossLabel', 'Boss');
+    uiText('page.timeline', 'mark.phase.hint', 'Fáza');
+    // `${n}s${...}` used to match any key with an "s" inside it.
+    uiText('page.timeline', 'gone.status', 'Staré');
+    uiText('page.timeline', 'missing.key', 'Staré');
+
+    File::ensureDirectoryExists(resource_path('scripts'));
+    try {
+        test()->artisan('ui-texts:unused')
+            ->expectsOutputToContain('gone.status')
+            ->expectsOutputToContain('missing.key')
+            ->doesntExpectOutputToContain('step.pull.label')
+            ->doesntExpectOutputToContain('boss.id')
+            ->doesntExpectOutputToContain('bossLabel')
+            ->doesntExpectOutputToContain('mark.phase.hint')
+            ->expectsOutputToContain('2 unused key(s), 2 row(s).')
+            ->run();
+    } finally {
+        File::deleteDirectory(resource_path('scripts'));
+    }
+});
+
 it('creates the image and file rows the frontend uses, the widths from the code', function () {
     $dir = sys_get_temp_dir().'/ui-seed-'.bin2hex(random_bytes(4));
     File::ensureDirectoryExists($dir);

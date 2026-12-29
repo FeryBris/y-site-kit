@@ -22,7 +22,8 @@ use YSiteKit\UiTexts\UiTexts;
  * Deliberately generous about what counts as "used", so a live text is
  * never reported: a key is used when it appears as a quoted string
  * anywhere in the code, or matches a template string with placeholders
- * (`step.${name}.label`). Special contexts:
+ * (`step.${name}.label` - one whose literal part could be part of a key and
+ * has a word of its own, so `${a} (x)` doesn't match everything). Special contexts:
  *   - lang.{group}     overrides of lang/{default language}/{group}.php - used while that key exists there
  *   - ui.page-titles   used while the site has that page (`ui_texts.pages`)
  *   - ui.seo           "{page}.title" / "{page}.description" - used while that page exists
@@ -187,18 +188,78 @@ class FindUnusedUiTexts extends Command
         return array_fill_keys($matches[2], true);
     }
 
-    /** @return string[] regexes for template strings like `step.${name}.label` */
+    /**
+     * @return string[] regexes for template strings like `step.${name}.label`
+     *
+     * Only a template that could build a key counts: its literal parts are key
+     * characters (`${a} (x)` or `${n}s cast` can't be a key) and carry a word
+     * of their own - a dot-separated segment (`${a}.id`) or three letters or
+     * digits (`${name}Label`). A lone `s` or `_` between placeholders would
+     * match nearly every key and hide the stale ones.
+     */
     private function templatePatterns(string $source): array
     {
         preg_match_all('/`([A-Za-z0-9_.\-]*\$\{[^`]+)`/', $source, $matches);
 
         return collect($matches[1])
             ->unique()
-            ->map(fn (string $template) => preg_split('/\$\{[^}]*\}/', $template))
-            // Only placeholders (`${key}`, `${a}${b}`) would match every key - a template needs a word of its own.
-            ->reject(fn (array $parts) => ! preg_match('/[A-Za-z0-9]/', implode('', $parts)))
+            ->map(fn (string $template) => $this->templateLiterals($template))
+            ->filter(fn (?array $parts) => $parts !== null && $this->isKeyTemplate($parts))
             ->map(fn (array $parts) => '/^'.implode('[A-Za-z0-9_.\-]+', array_map(fn ($part) => preg_quote($part, '/'), $parts)).'$/')
+            ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * A template's literal parts around its placeholders (`${...}`, nested
+     * braces and strings inside one included); null when a brace is unclosed.
+     *
+     * @return list<string>|null
+     */
+    private function templateLiterals(string $template): ?array
+    {
+        $parts = [];
+        $literal = '';
+        $length = strlen($template);
+
+        for ($i = 0; $i < $length; $i++) {
+            if ($template[$i] !== '$' || ($template[$i + 1] ?? '') !== '{') {
+                $literal .= $template[$i];
+
+                continue;
+            }
+
+            $depth = 0;
+            for ($i++; $i < $length; $i++) {
+                $depth += match ($template[$i]) {
+                    '{' => 1, '}' => -1, default => 0
+                };
+                if ($depth === 0) {
+                    break;
+                }
+            }
+            if ($depth !== 0) {
+                return null;
+            }
+
+            $parts[] = $literal;
+            $literal = '';
+        }
+        $parts[] = $literal;
+
+        return $parts;
+    }
+
+    /** @param  list<string>  $parts */
+    private function isKeyTemplate(array $parts): bool
+    {
+        $literal = implode('', $parts);
+
+        if (! preg_match('/^[A-Za-z0-9_.\-]*$/', $literal)) {
+            return false;
+        }
+
+        return (bool) preg_match('/[A-Za-z0-9]{3}|\.[A-Za-z0-9]|[A-Za-z0-9]\./', $literal);
     }
 }
