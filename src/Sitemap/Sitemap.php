@@ -49,6 +49,39 @@ final class Sitemap
         return "{$baseUrl}/{$folder}/{$index}";
     }
 
+    /**
+     * The files write() makes for a set: `sitemap-{name}{$suffix}.xml` for each
+     * kind and the index - for prune().
+     *
+     * @param  array<string, mixed>  $sitemaps
+     * @return list<string>
+     */
+    public static function files(array $sitemaps, string $suffix = ''): array
+    {
+        return array_map(fn ($name) => "sitemap-{$name}{$suffix}.xml", [...array_keys($sitemaps), 'index']);
+    }
+
+    /**
+     * Deletes every `sitemap-*.xml` in the folder that isn't in $keep - a
+     * section the site no longer has, a language domain gone - so search
+     * engines and the index don't keep finding it. Call it once, after
+     * writing all the sets.
+     *
+     * @param  list<string>  $keep  file names, from files()
+     */
+    public static function prune(array $keep): void
+    {
+        $disk = Storage::disk(self::disk());
+
+        foreach ($disk->files(self::folder()) as $path) {
+            $file = basename($path);
+
+            if (preg_match('/^sitemap-.+\.xml$/', $file) && ! in_array($file, $keep, true)) {
+                $disk->delete($path);
+            }
+        }
+    }
+
     /** Where a set's index is - for robots.txt and /sitemap.xml. */
     public static function indexUrl(string $baseUrl, string $suffix = ''): string
     {

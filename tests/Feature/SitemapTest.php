@@ -32,3 +32,17 @@ it('writes a sitemap per kind and an index of the ones with URLs', function () {
     expect(simplexml_load_string($xml))->not->toBeFalse()
         ->and(simplexml_load_string($articles))->not->toBeFalse();
 });
+
+it('prunes the sitemaps no set wrote', function () {
+    Storage::disk('public')->put('sitemaps/sitemap-articles.xml', 'old');
+    Storage::disk('public')->put('sitemaps/sitemap-main-cs.xml', 'old');
+    Storage::disk('public')->put('sitemaps/notes.txt', 'keep');
+
+    $sets = ['main' => [['loc' => 'https://example.test/']], 'news' => null];
+    Sitemap::write('https://example.test', $sets);
+    Sitemap::prune(Sitemap::files($sets));
+
+    expect(Storage::disk('public')->files('sitemaps'))->toEqualCanonicalizing([
+        'sitemaps/sitemap-main.xml', 'sitemaps/sitemap-index.xml', 'sitemaps/notes.txt',
+    ]);
+});
