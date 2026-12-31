@@ -12,8 +12,9 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (glob($this->dir.'/*') ?: [] as $file) {
-        unlink($file);
+    // The dot files too (.verified.json, the test's .env).
+    foreach (glob($this->dir.'/{,.}*', GLOB_BRACE) ?: [] as $file) {
+        is_file($file) && unlink($file);
     }
     @rmdir($this->dir);
 });
