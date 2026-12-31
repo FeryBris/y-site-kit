@@ -49,6 +49,8 @@ final class Modules
 
     public const UI_TEXTS = 'ui-texts';
 
+    public const CALENDAR = 'calendar';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

@@ -26,3 +26,4 @@
 - Admin quick search (the site's search providers, each only for those who may see it)
 - Media library engine (uploads, image variants and their job, backfill, orphan cleanup, upload limits)
 - UI texts engine (page texts, images, files and icons by context, their tagged cache, lang file overrides, the ui-texts:* commands)
+- Calendar feeds (iCal, RFC 5545) of the site's events at /calendar/{feed}.ics

@@ -38,7 +38,9 @@ return [
     //           backfill and orphan commands, upload limits (Media\MediaFileService);
     // 'ui-texts' - the page texts, images, files and icons by context, their
     //              cache, the lang file overrides and the ui-texts:* commands
-    //              (UiTexts\UiResourceService, UiText, DbTranslationLoader).
+    //              (UiTexts\UiResourceService, UiText, DbTranslationLoader);
+    // 'calendar' - iCal feeds of the site's events at /calendar/{feed}.ics
+    //              (Calendar\CalendarFeed, CalendarFeedController).
     'modules' => [],
 
     'media' => [
@@ -274,6 +276,18 @@ return [
         // Written to this disk's folder: /sitemaps/sitemap-index.xml.
         'disk' => 'public',
         'folder' => 'sitemaps',
+    ],
+
+    'calendar' => [
+        // name => a CalendarFeed class: /calendar/{name}.ics.
+        'feeds' => [],
+        // Times are written in this zone (central Europe's get their
+        // VTIMEZONE; any other is written in UTC).
+        'timezone' => 'Europe/Bratislava',
+        // How long a feed's .ics is cached (CalendarFeeds::forget() sooner); 0 = not cached.
+        'cache_minutes' => 15,
+        // The route's name, for CalendarFeeds::url().
+        'route' => 'calendar.feed',
     ],
 
     'privacy' => [
