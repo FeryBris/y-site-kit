@@ -138,7 +138,10 @@ class YSiteKitServiceProvider extends ServiceProvider
         // The weekly-summary module: Monday morning (weekly_summary.day / time; schedule false = the site schedules it).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             if (Modules::enabled(Modules::WEEKLY_SUMMARY) && config('y-site-kit.weekly_summary.schedule', true)) {
+                // Named like the sites' own tasks (Plánovač lists, runs and catches up by the name).
                 $schedule->command('weekly-summary:send')
+                    ->name('weekly-summary:send')
+                    ->withoutOverlapping()
                     ->weeklyOn((int) config('y-site-kit.weekly_summary.day', 1), (string) config('y-site-kit.weekly_summary.time', '07:00'));
             }
         });

@@ -239,7 +239,8 @@ it('previews the summary in the console and through the route, sending nothing',
 it('is scheduled on Monday morning', function () {
     $events = fn () => collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains((string) $event->command, 'weekly-summary:send'));
 
-    expect($events()->first()?->expression)->toBe('0 7 * * 1');
+    expect($events()->first()?->expression)->toBe('0 7 * * 1')
+        ->and($events()->first()?->description)->toBe('weekly-summary:send');
 });
 
 it('does nothing without the module', function () {
