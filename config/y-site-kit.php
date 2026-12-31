@@ -45,7 +45,9 @@ return [
     //                (WebVitals\WebVitalsController, WebVitalsReport, the
     //                y-site-kit::web-vitals partial);
     // 'mail-dns' - the mail domain's SPF, DKIM and DMARC records in Kontrola
-    //              webu's e-mail group (Mail\MailDns).
+    //              webu's e-mail group (Mail\MailDns);
+    // 'search-stats' - what visitors search, which searches find nothing
+    //                  (SearchStats\SearchStats::record(), top(), withoutResults()).
     'modules' => [],
 
     'media' => [
@@ -326,6 +328,14 @@ return [
         'dkim_selectors' => array_filter(explode(',', (string) env('MAIL_DKIM_SELECTORS', ''))),
         // How long the answers are kept (0 = asked every time).
         'cache_minutes' => 60,
+    ],
+
+    'search_stats' => [
+        // Shorter queries aren't counted; longer ones are cut.
+        'min_length' => 2,
+        'max_length' => 100,
+        // Days of counts kept (y-site-kit:prune).
+        'keep_days' => 365,
     ],
 
     'privacy' => [

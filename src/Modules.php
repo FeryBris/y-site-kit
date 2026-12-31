@@ -55,6 +55,8 @@ final class Modules
 
     public const MAIL_DNS = 'mail-dns';
 
+    public const SEARCH_STATS = 'search-stats';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

@@ -13,12 +13,13 @@ use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Mail\EmailLog;
 use YSiteKit\Modules;
 use YSiteKit\Queue\FailedJobs;
+use YSiteKit\SearchStats\SearchStat;
 use YSiteKit\WebVitals\WebVital;
 
 /**
  * One daily task for everything old: each model says what's old (a
  * `prunable()` query, Laravel's Prunable / MassPrunable) - the kit's logs of
- * the modules on (errors, sent e-mails, audit entries, visits, web vitals) and every
+ * the modules on (errors, sent e-mails, audit entries, visits, web vitals, searches) and every
  * model in app/Models that has one - plus the old failed jobs.
  */
 final class PruneOld extends Command
@@ -50,6 +51,7 @@ final class PruneOld extends Command
             Modules::enabled(Modules::AUDIT) ? AuditLog::class : null,
             Modules::enabled(Modules::PAGE_VIEWS) ? config('y-site-kit.page_views.model') : null,
             Modules::enabled(Modules::WEB_VITALS) ? WebVital::class : null,
+            Modules::enabled(Modules::SEARCH_STATS) ? SearchStat::class : null,
         ]);
 
         foreach (self::appModels() as $class) {
