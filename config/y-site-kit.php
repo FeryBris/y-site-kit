@@ -344,8 +344,8 @@ return [
         'route' => 'web-vitals',
     ],
 
-    // PAY by square QR codes (Payments\PayBySquare) - nothing to switch on,
-    // a site uses the class where it shows a payment.
+    // PAY by square QR codes (Payments\PayBySquare) - the 'pay-by-square'
+    // module: a site shows a QR only when PayBySquare::enabled() (owner, 2026-12-31).
     'pay_by_square' => [
         // The beneficiary's name when a payment gives none (null = app.name).
         'beneficiary' => env('PAY_BY_SQUARE_BENEFICIARY'),
@@ -388,12 +388,12 @@ return [
         // The site's sections (SummaryProvider classes), before the kit's;
         // a service provider may add more: WeeklySummary::add().
         'providers' => [],
-        // The kit's sections, each only with its module on.
-        'builtin' => ['page-views', 'errors', 'search-stats'],
+        // The kit's sections, each only with its module on. Nothing from
+        // Systém (errors, logs, checks): the summary goes to clients (owner, 2026-12-31).
+        'builtin' => ['page-views', 'search-stats'],
         // The admin pages the kit's sections link to (route names; a missing one: no link).
         'links' => [
             'page-views' => 'admin.page-views.index',
-            'errors' => 'admin.errors.index',
             'search-stats' => null,
         ],
         // Scheduled by the kit: day (0 = Sunday, 1 = Monday) and time; false = the site schedules weekly-summary:send.

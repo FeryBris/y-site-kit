@@ -8,7 +8,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Throwable;
-use YSiteKit\WeeklySummary\Sections\ErrorsSection;
 use YSiteKit\WeeklySummary\Sections\PageViewsSection;
 use YSiteKit\WeeklySummary\Sections\SearchStatsSection;
 
@@ -16,7 +15,8 @@ use YSiteKit\WeeklySummary\Sections\SearchStatsSection;
  * The weekly summary e-mail for the client's admins (the weekly-summary
  * module): Monday morning, the week that ended - the site's sections
  * (`weekly_summary.providers`, WeeklySummary::add()) then the kit's for its
- * enabled modules (page views, errors, search stats; `builtin`). One e-mail
+ * enabled modules (page views, search stats). Nothing from the admin's
+ * Systém (errors, logs, checks) - the summary goes to clients (owner, 2026-12-31). One e-mail
  * per recipient - the users whose role holds `permission`; none when every
  * section is empty. weekly-summary:send, the preview route
  * (WeeklySummaryPreviewController) and `--preview` show it first.
@@ -26,7 +26,6 @@ final class WeeklySummary
     /** The kit's sections by their `builtin` name. */
     public const BUILTIN = [
         'page-views' => PageViewsSection::class,
-        'errors' => ErrorsSection::class,
         'search-stats' => SearchStatsSection::class,
     ];
 

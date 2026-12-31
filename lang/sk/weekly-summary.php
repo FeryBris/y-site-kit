@@ -14,11 +14,6 @@ return [
         'visitors' => 'Návštevníci: :count',
         'page' => ':path - :count',
     ],
-    'errors' => [
-        'title' => 'Chyby',
-        'new' => 'Nové chyby: :count',
-        'open' => 'Nevyriešené chyby, ktoré nastali: :count',
-    ],
     'search' => [
         'title' => 'Vyhľadávanie na webe',
         'searches' => 'Hľadaní: :count',

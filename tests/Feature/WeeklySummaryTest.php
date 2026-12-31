@@ -147,7 +147,7 @@ it('sends a week only once unless forced', function () {
     Notification::assertSentTimes(WeeklySummaryMail::class, 2);
 });
 
-it('builds the kit\'s sections: visits against the week before and the top pages, errors, searches', function () {
+it('builds the kit\'s sections: visits against the week before and the top pages, searches - no errors for clients', function () {
     ErrorLog::query()->forceCreate(['fingerprint' => 'a', 'class' => 'E', 'first_seen_at' => '2026-12-29 10:00', 'last_seen_at' => '2026-12-30 10:00']);
     SearchStats::store('stan', 0, '2026-12-29');
     SearchStats::store('stan', 0, '2026-12-30');
@@ -161,8 +161,17 @@ it('builds the kit\'s sections: visits against the week before and the top pages
         '/prenajom - 3',
         '/ - 1',
     ])
-        ->and($sections['Chyby']->lines)->toBe(['Nové chyby: 1', 'Nevyriešené chyby, ktoré nastali: 1'])
+        ->and($sections)->not->toHaveKey('Chyby')
         ->and($sections['Vyhľadávanie na webe']->lines)->toBe(['Hľadaní: 3', 'Najčastejšie: "stan" (2), "cena" (1)', 'Nič nenašli: "stan" (2)']);
+});
+
+it('never has a section from Systém - an unknown built-in name is ignored', function () {
+    ErrorLog::query()->forceCreate(['fingerprint' => 'a', 'class' => 'E', 'first_seen_at' => '2026-12-29 10:00', 'last_seen_at' => '2026-12-30 10:00']);
+    config(['y-site-kit.weekly_summary.builtin' => ['page-views', 'errors', 'search-stats']]);
+
+    $titles = array_map(fn ($section) => $section->title, WeeklySummary::sections(SummaryPeriod::lastWeek(), $this->admin));
+
+    expect($titles)->not->toContain('Chyby');
 });
 
 it('sends nothing when every section is empty', function () {

@@ -28,13 +28,13 @@
 - UI texts engine (page texts, images, files and icons by context, their tagged cache, lang file overrides, the ui-texts:* commands)
 - Calendar feeds (iCal, RFC 5545) of the site's events at /calendar/{feed}.ics
 - Core Web Vitals from real visits (LCP, CLS, INP sampled, p75 per page and day, no visitor data)
-- PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade)
+- PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade), on with the `pay-by-square` module
 - Mail DNS check (SPF, DKIM, DMARC of the sender's domain, in the site check)
 - Search statistics (top queries, queries finding nothing, no user data)
 - Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one)
 - AVIF image copies beside the WebP variants (opt-in, only where GD / Imagick writes AVIF), <picture> sources per format
 - Signed-in devices (the user's database sessions with browser, system, country, last activity) and "sign out everywhere else"
-- Weekly summary e-mail for the client's admins (the site's sections and the kit's: visits, errors, searches), with a preview
+- Weekly summary e-mail for the client's admins (the site's sections and the kit's: visits, searches - nothing from Systém), with a preview
 - Personal data export ("download my data"): a ZIP of JSON files and the person's files, a signed temporary link, rate-limited and audited
 - Restoring an older version from the audit log (allowed models and columns, validated, recorded as a new change)
 - Structured data (JSON-LD): Event, SportsEvent, FAQPage, Product / Offer for a rental, Organization, BreadcrumbList, with what Google requires and a safely escaped script

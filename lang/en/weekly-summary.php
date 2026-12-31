@@ -14,11 +14,6 @@ return [
         'visitors' => 'Visitors: :count',
         'page' => ':path - :count',
     ],
-    'errors' => [
-        'title' => 'Errors',
-        'new' => 'New errors: :count',
-        'open' => 'Unresolved errors that occurred: :count',
-    ],
     'search' => [
         'title' => 'Search on the site',
         'searches' => 'Searches: :count',
