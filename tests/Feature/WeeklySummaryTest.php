@@ -136,6 +136,18 @@ it('sends one e-mail per user whose role holds the permission - not the superadm
     expect(WeeklySummary::recipients()->pluck('email')->sort()->values()->all())->toBe(['admin@example.test', 'owner@example.test']);
 });
 
+it('leaves a superadmin out even when they hold a receiving role - also from the site\'s own recipients', function () {
+    $this->owner->syncRoles(['admin']);
+
+    expect(WeeklySummary::recipients()->pluck('email')->all())->toBe(['admin@example.test']);
+
+    config(['y-site-kit.weekly_summary.recipients' => fn () => WeeklySummaryTestUser::query()->get()]);
+    expect(WeeklySummary::recipients()->pluck('email')->all())->toBe(['admin@example.test', 'editor@example.test']);
+
+    config(['y-site-kit.weekly_summary.include_superadmins' => true]);
+    expect(WeeklySummary::recipients()->pluck('email')->all())->toBe(['admin@example.test', 'editor@example.test', 'owner@example.test']);
+});
+
 it('covers the last calendar month with `period` month, against the month before', function () {
     config(['y-site-kit.weekly_summary.period' => 'month']);
     $this->travelTo(CarbonImmutable::parse('2027-01-01 07:00:00'));

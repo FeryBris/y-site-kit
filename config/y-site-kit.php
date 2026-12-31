@@ -380,6 +380,7 @@ return [
         // Who gets it: users whose role holds this permission (the access
         // module's roles); superadmins only when included. Or a callable
         // returning the users (`recipients`), e.g. 'App\\Support\\Recipients'.
+        // Superadmins are left out (also holding a receiving role) unless included.
         'permission' => 'receive-weekly-summary',
         'include_superadmins' => false,
         'recipients' => null,

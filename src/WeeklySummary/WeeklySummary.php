@@ -2,12 +2,14 @@
 
 namespace YSiteKit\WeeklySummary;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Throwable;
+use YSiteKit\Superadmin;
 use YSiteKit\WeeklySummary\Sections\PageViewsSection;
 use YSiteKit\WeeklySummary\Sections\SearchStatsSection;
 
@@ -85,7 +87,8 @@ final class WeeklySummary
     /**
      * Who gets it: `weekly_summary.recipients` (a callable returning users)
      * when set; else the users whose role holds `permission` (the access
-     * module's roles.permissions), superadmins only with
+     * module's roles.permissions). Superadmins (Superadmin::is) are left
+     * out - also when they hold a receiving role - unless
      * `include_superadmins`. Each needs an e-mail address.
      *
      * @return Collection<int, Model>
@@ -111,7 +114,10 @@ final class WeeklySummary
                 ->get();
         }
 
-        return $users->filter(fn ($user) => $user instanceof Model && filled($user->getAttribute('email')))->values();
+        $superadmins = (bool) config('y-site-kit.weekly_summary.include_superadmins', false);
+
+        return $users->filter(fn ($user) => $user instanceof Model && filled($user->getAttribute('email'))
+            && ($superadmins || ! ($user instanceof Authenticatable && Superadmin::is($user))))->values();
     }
 
     /** The kit's text - the site's own (`weekly-summary.*` in its lang files) first. */
