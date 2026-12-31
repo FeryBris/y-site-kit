@@ -47,7 +47,9 @@ return [
     // 'mail-dns' - the mail domain's SPF, DKIM and DMARC records in Kontrola
     //              webu's e-mail group (Mail\MailDns);
     // 'search-stats' - what visitors search, which searches find nothing
-    //                  (SearchStats\SearchStats::record(), top(), withoutResults()).
+    //                  (SearchStats\SearchStats::record(), top(), withoutResults());
+    // 'sessions' - Profil's signed-in devices and "sign out everywhere else"
+    //              (Sessions\Sessions, SessionsController; SESSION_DRIVER=database).
     'modules' => [],
 
     'media' => [

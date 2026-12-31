@@ -57,6 +57,8 @@ final class Modules
 
     public const SEARCH_STATS = 'search-stats';
 
+    public const SESSIONS = 'sessions';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
