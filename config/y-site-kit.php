@@ -52,7 +52,9 @@ return [
     //              (Sessions\Sessions, SessionsController; SESSION_DRIVER=database);
     // 'weekly-summary' - Monday's e-mail to the client's admins: the site's
     //                    sections and the kit's (WeeklySummary\WeeklySummary,
-    //                    weekly-summary:send, WeeklySummaryPreviewController).
+    //                    weekly-summary:send, WeeklySummaryPreviewController);
+    // 'data-export' - "download my data": a ZIP of the person's data and files
+    //                 (Privacy\DataExporter, DataExportController, privacy:export).
     'modules' => [],
 
     'media' => [
@@ -395,6 +397,14 @@ return [
     'privacy' => [
         // The confirmation e-mail after an erasure (a Notification class, no arguments); null sends none.
         'notification' => null,
+        // The data-export module: where the ZIPs wait (a private disk), how
+        // long the link works (and the file is kept - y-site-kit:prune),
+        // how many a person may make a day, the download's route name.
+        'export_disk' => 'local',
+        'export_folder' => 'data-exports',
+        'export_hours' => 24,
+        'export_limit' => 3,
+        'export_route' => 'data-export.download',
     ],
 
     'two_factor' => [

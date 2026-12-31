@@ -35,3 +35,4 @@
 - AVIF image copies beside the WebP variants (opt-in, only where GD / Imagick writes AVIF), <picture> sources per format
 - Signed-in devices (the user's database sessions with browser, system, country, last activity) and "sign out everywhere else"
 - Weekly summary e-mail for the client's admins (the site's sections and the kit's: visits, errors, searches), with a preview
+- Personal data export ("download my data"): a ZIP of JSON files and the person's files, a signed temporary link, rate-limited and audited

@@ -61,6 +61,8 @@ final class Modules
 
     public const WEEKLY_SUMMARY = 'weekly-summary';
 
+    public const DATA_EXPORT = 'data-export';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

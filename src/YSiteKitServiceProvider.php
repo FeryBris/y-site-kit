@@ -45,6 +45,7 @@ use YSiteKit\PageViews\ShortenStoredIps;
 use YSiteKit\PageViews\UpdateCountryFile;
 use YSiteKit\Performance\HttpCalls;
 use YSiteKit\Performance\SlowQueries;
+use YSiteKit\Privacy\ExportPersonalData;
 use YSiteKit\Pruning\PruneOld;
 use YSiteKit\Queue\JobHistory;
 use YSiteKit\Queue\QueueRunStats;
@@ -140,7 +141,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, RestoreCheckBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class, SendWeeklySummary::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, RestoreCheckBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class, SendWeeklySummary::class, ExportPersonalData::class]);
             // Only with the module: a site that hasn't switched keeps its own ui-texts:* commands.
             if (Modules::enabled(Modules::UI_TEXTS)) {
                 $this->commands(UiTexts::commands());

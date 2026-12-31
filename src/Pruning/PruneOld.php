@@ -12,6 +12,7 @@ use YSiteKit\Audit\AuditLog;
 use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Mail\EmailLog;
 use YSiteKit\Modules;
+use YSiteKit\Privacy\DataExporter;
 use YSiteKit\Queue\FailedJobs;
 use YSiteKit\SearchStats\SearchStat;
 use YSiteKit\WebVitals\WebVital;
@@ -33,6 +34,10 @@ final class PruneOld extends Command
         foreach (self::models() as $class) {
             $deleted = (new $class)->pruneAll();
             $this->line(class_basename($class).": {$deleted}");
+        }
+
+        if (Modules::enabled(Modules::DATA_EXPORT)) {
+            $this->line('Data exports: '.DataExporter::pruneOld());
         }
 
         if (Modules::enabled(Modules::QUEUE) || config('queue.failed.driver')) {
