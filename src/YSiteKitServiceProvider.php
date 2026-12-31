@@ -86,6 +86,7 @@ class YSiteKitServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'y-site-kit');
 
         // The errors module: a request id, the route and the user on every log line (Laravel's Context).
         Event::listen(ResponseReceived::class, fn (ResponseReceived $event) => Modules::enabled(Modules::ERRORS) ? HttpCalls::received($event) : null);

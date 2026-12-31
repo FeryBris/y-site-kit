@@ -40,7 +40,10 @@ return [
     //              cache, the lang file overrides and the ui-texts:* commands
     //              (UiTexts\UiResourceService, UiText, DbTranslationLoader);
     // 'calendar' - iCal feeds of the site's events at /calendar/{feed}.ics
-    //              (Calendar\CalendarFeed, CalendarFeedController).
+    //              (Calendar\CalendarFeed, CalendarFeedController);
+    // 'web-vitals' - LCP, CLS and INP from real visits, p75 per page and day
+    //                (WebVitals\WebVitalsController, WebVitalsReport, the
+    //                y-site-kit::web-vitals partial).
     'modules' => [],
 
     'media' => [
@@ -288,6 +291,20 @@ return [
         'cache_minutes' => 15,
         // The route's name, for CalendarFeeds::url().
         'route' => 'calendar.feed',
+    ],
+
+    'web_vitals' => [
+        // The share of page views that measure and send (0-1).
+        'sample' => (float) env('WEB_VITALS_SAMPLE', 0.5),
+        // Days of counts kept (y-site-kit:prune).
+        'keep_days' => 90,
+        // Posts taken from one address a minute.
+        'per_minute' => 30,
+        // A callable returning the site's pages (keys = page keys): values
+        // for any other page are dropped. null = any key-like page.
+        'pages' => null,
+        // The endpoint's route name (the partial posts there).
+        'route' => 'web-vitals',
     ],
 
     'privacy' => [

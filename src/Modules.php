@@ -51,6 +51,8 @@ final class Modules
 
     public const CALENDAR = 'calendar';
 
+    public const WEB_VITALS = 'web-vitals';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
