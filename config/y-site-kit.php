@@ -307,6 +307,15 @@ return [
         'route' => 'web-vitals',
     ],
 
+    // PAY by square QR codes (Payments\PayBySquare) - nothing to switch on,
+    // a site uses the class where it shows a payment.
+    'pay_by_square' => [
+        // The beneficiary's name when a payment gives none (null = app.name).
+        'beneficiary' => env('PAY_BY_SQUARE_BENEFICIARY'),
+        // {{ $qr }} in Blade: the SVG's width in px.
+        'size' => 200,
+    ],
+
     'privacy' => [
         // The confirmation e-mail after an erasure (a Notification class, no arguments); null sends none.
         'notification' => null,

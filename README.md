@@ -28,3 +28,4 @@
 - UI texts engine (page texts, images, files and icons by context, their tagged cache, lang file overrides, the ui-texts:* commands)
 - Calendar feeds (iCal, RFC 5545) of the site's events at /calendar/{feed}.ics
 - Core Web Vitals from real visits (LCP, CLS, INP sampled, p75 per page and day, no visitor data)
+- PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade)
