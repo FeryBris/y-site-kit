@@ -25,6 +25,7 @@ use Illuminate\Support\ServiceProvider;
 use YSiteKit\Access\SyncAccess;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Backups\BackupDatabase;
+use YSiteKit\Backups\RestoreCheckBackup;
 use YSiteKit\Backups\VerifyBackup;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Errors\RequestContext;
@@ -129,7 +130,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, RestoreCheckBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
             // Only with the module: a site that hasn't switched keeps its own ui-texts:* commands.
             if (Modules::enabled(Modules::UI_TEXTS)) {
                 $this->commands(UiTexts::commands());

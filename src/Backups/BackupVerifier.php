@@ -4,7 +4,6 @@ namespace YSiteKit\Backups;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use PDO;
 use Throwable;
 
@@ -158,16 +157,7 @@ final class BackupVerifier
     /** Restores the dump into the scratch database, counts every table, then empties it again. */
     private function restore(string $path, string $connection, array $tables): void
     {
-        $db = config("database.connections.{$connection}");
-        is_array($db) && ($db['driver'] ?? null) === 'mysql' || throw new \RuntimeException("{$connection} isn't a MySQL connection");
-        $db['database'] === config('database.connections.'.config('database.default').'.database')
-            && throw new \RuntimeException('the scratch database is the live one');
-
-        $process = Process::timeout(1800)
-            ->env(['MYSQL_PWD' => (string) ($db['password'] ?? '')])
-            ->input(fopen('compress.zlib://'.$path, 'rb'))
-            ->run(['mysql', '--host='.($db['host'] ?? '127.0.0.1'), '--port='.($db['port'] ?? 3306), '--user='.($db['username'] ?? ''), (string) $db['database']]);
-        $process->successful() || throw new \RuntimeException(trim($process->errorOutput()) ?: 'mysql exited '.$process->exitCode());
+        ScratchDatabase::restore($path, $connection);
 
         $scratch = DB::connection($connection);
         try {
@@ -175,11 +165,7 @@ final class BackupVerifier
                 $scratch->table($table)->count();
             }
         } finally {
-            $scratch->statement('SET FOREIGN_KEY_CHECKS=0');
-            foreach ($tables as $table) {
-                $scratch->statement('DROP TABLE IF EXISTS `'.str_replace('`', '``', $table).'`');
-            }
-            $scratch->statement('SET FOREIGN_KEY_CHECKS=1');
+            ScratchDatabase::drop($connection, $tables);
         }
     }
 }

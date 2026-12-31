@@ -31,3 +31,4 @@
 - PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade)
 - Mail DNS check (SPF, DKIM, DMARC of the sender's domain, in the site check)
 - Search statistics (top queries, queries finding nothing, no user data)
+- Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one)

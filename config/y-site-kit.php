@@ -277,6 +277,18 @@ return [
         // (an EMPTY scratch MySQL database, never the live one) when set;
         // without it, it only reads the backup through and checks its tables.
         'verify_connection' => env('BACKUP_VERIFY_CONNECTION'),
+        // backup:restore-check (monthly) restores the newest MySQL dump into
+        // this EMPTY scratch connection (null = verify_connection) and
+        // compares the row counts per table with the live database; a
+        // SQLite backup goes into a temporary file. The live connection, or
+        // one to a database of its name, is refused.
+        'restore_connection' => env('BACKUP_RESTORE_CONNECTION'),
+        // A table whose counts differ by more than this percent (and 10 rows) is a warning.
+        'restore_tolerance' => 10,
+        // A copy off the server: there's no disk setting - the backups are
+        // files in `path`. Point `path` at a mounted off-server folder, or
+        // have the host copy the folder (Ploi's backups, rsync); the kit
+        // adds no service.
     ],
 
     'sitemap' => [
