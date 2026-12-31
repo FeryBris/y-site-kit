@@ -11,7 +11,7 @@ use YSiteKit\WeeklySummary\SummaryProvider;
 use YSiteKit\WeeklySummary\SummarySection;
 use YSiteKit\WeeklySummary\WeeklySummary;
 
-/** The page-views module's week: visits and visitors against the week before, the top pages. */
+/** The page-views module's week or month: visits and visitors against the one before, the top pages. */
 class PageViewsSection implements SummaryProvider
 {
     public const TOP = 5;
@@ -32,7 +32,7 @@ class PageViewsSection implements SummaryProvider
 
         $before = $week($period->previous())->count();
         $lines = [
-            WeeklySummary::text('page_views.visits', ['count' => $visits, 'change' => WeeklySummary::change($visits, $before)]),
+            WeeklySummary::text('page_views.visits', ['count' => $visits, 'change' => WeeklySummary::change($visits, $before, $period)]),
             WeeklySummary::text('page_views.visitors', ['count' => PageView::countVisitors($week($period))]),
         ];
 

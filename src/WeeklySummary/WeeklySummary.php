@@ -12,8 +12,9 @@ use YSiteKit\WeeklySummary\Sections\PageViewsSection;
 use YSiteKit\WeeklySummary\Sections\SearchStatsSection;
 
 /**
- * The weekly summary e-mail for the client's admins (the weekly-summary
- * module): Monday morning, the week that ended - the site's sections
+ * The summary e-mail for the client's admins (the weekly-summary module):
+ * Monday morning the week that ended, or - `weekly_summary.period` 'month' -
+ * on the 1st the month that ended (SummaryPeriod) - the site's sections
  * (`weekly_summary.providers`, WeeklySummary::add()) then the kit's for its
  * enabled modules (page views, search stats). Nothing from the admin's
  * Systém (errors, logs, checks) - the summary goes to clients (owner, 2026-12-31). One e-mail
@@ -129,8 +130,8 @@ final class WeeklySummary
         return is_string($route) && Route::has($route) ? route($route) : null;
     }
 
-    /** "+12 %" / "-5 %" / "" against the week before. */
-    public static function change(int $now, int $before): string
+    /** "+12 %" / "-5 %" / "" against the week (or month - the site's period, or $period's) before. */
+    public static function change(int $now, int $before, ?SummaryPeriod $period = null): string
     {
         if ($before === 0) {
             return '';
@@ -138,7 +139,7 @@ final class WeeklySummary
 
         $percent = (int) round(($now - $before) / $before * 100);
 
-        return ' ('.($percent > 0 ? '+' : '').$percent.' % '.self::text('vs_last_week').')';
+        return ' ('.($percent > 0 ? '+' : '').$percent.' % '.self::text('vs_before.'.($period->unit ?? SummaryPeriod::configured())).')';
     }
 
     /**

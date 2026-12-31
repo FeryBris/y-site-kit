@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\Notification;
 use YSiteKit\Modules;
 
 /**
- * Sends the weekly summary (scheduled Monday morning, `weekly_summary.day`
- * and `time`): each recipient their e-mail, unless every section is empty.
- * A week goes out once - a second run (the scheduler's catch-up, by hand)
- * does nothing without --force. --preview=e-mail prints what that user
+ * Sends the summary of the last week or month (`weekly_summary.period`;
+ * scheduled Monday morning or on the 1st, `weekly_summary.day` and `time`):
+ * each recipient their e-mail, unless every section is empty. A period goes
+ * out once - a second run (the scheduler's catch-up, by hand) does nothing
+ * without --force. --preview=e-mail prints what that user
  * would get; --dry-run lists the recipients and their sections.
  */
 class SendWeeklySummary extends Command
@@ -20,10 +21,10 @@ class SendWeeklySummary extends Command
     protected $signature = 'weekly-summary:send
         {--preview= : Print the summary a user (their e-mail) would get, send nothing}
         {--dry-run : List the recipients and their sections, send nothing}
-        {--force : Send even if this week\'s summary went out already}
-        {--date= : The week before this date (default: today)}';
+        {--force : Send even if this period\'s summary went out already}
+        {--date= : The week or month before this date (default: today)}';
 
-    protected $description = 'E-mail the weekly summary to the admins who receive it';
+    protected $description = 'E-mail the weekly (or monthly) summary to the admins who receive it';
 
     public function handle(): int
     {
@@ -33,7 +34,7 @@ class SendWeeklySummary extends Command
             return self::FAILURE;
         }
 
-        $period = SummaryPeriod::lastWeek($this->option('date') ? CarbonImmutable::parse((string) $this->option('date')) : null);
+        $period = SummaryPeriod::last(null, $this->option('date') ? CarbonImmutable::parse((string) $this->option('date')) : null);
 
         if ($email = $this->option('preview')) {
             return $this->preview((string) $email, $period);
@@ -55,7 +56,7 @@ class SendWeeklySummary extends Command
             $email = $recipient->getAttribute('email');
 
             if ($sections === []) {
-                $this->line("  {$email}: nothing this week - not sent");
+                $this->line("  {$email}: nothing this {$period->unit} - not sent");
 
                 continue;
             }
@@ -69,7 +70,7 @@ class SendWeeklySummary extends Command
         }
 
         if (! $dry) {
-            Cache::put($lock, true, now()->addDays(8));
+            Cache::put($lock, true, now()->addDays($period->isMonth() ? 40 : 8));
         }
 
         $this->info(($dry ? 'Dry run: ' : '')."{$period->label()} - {$sent} e-mail(s) sent, {$recipients->count()} recipient(s).");

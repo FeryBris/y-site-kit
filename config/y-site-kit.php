@@ -50,7 +50,7 @@ return [
     //                  (SearchStats\SearchStats::record(), top(), withoutResults());
     // 'sessions' - Profil's signed-in devices and "sign out everywhere else"
     //              (Sessions\Sessions, SessionsController; SESSION_DRIVER=database);
-    // 'weekly-summary' - Monday's e-mail to the client's admins: the site's
+    // 'weekly-summary' - Monday's (or the 1st's) e-mail to the client's admins: the site's
     //                    sections and the kit's (WeeklySummary\WeeklySummary,
     //                    weekly-summary:send, WeeklySummaryPreviewController);
     // 'data-export' - "download my data": a ZIP of the person's data and files
@@ -396,7 +396,10 @@ return [
             'page-views' => 'admin.page-views.index',
             'search-stats' => null,
         ],
-        // Scheduled by the kit: day (0 = Sunday, 1 = Monday) and time; false = the site schedules weekly-summary:send.
+        // What one e-mail covers: 'week' (sent on `day`) or 'month' (the
+        // calendar month before, against the month before it; sent on the 1st).
+        'period' => 'week',
+        // Scheduled by the kit: day (0 = Sunday, 1 = Monday; a week only) and time; false = the site schedules weekly-summary:send.
         'schedule' => true,
         'day' => 1,
         'time' => '07:00',

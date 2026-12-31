@@ -10,7 +10,7 @@ use YSiteKit\WeeklySummary\SummaryProvider;
 use YSiteKit\WeeklySummary\SummarySection;
 use YSiteKit\WeeklySummary\WeeklySummary;
 
-/** The search-stats module's week: searches, the top queries, those finding nothing. */
+/** The search-stats module's week or month: searches, the top queries, those finding nothing. */
 class SearchStatsSection implements SummaryProvider
 {
     public const TOP = 3;

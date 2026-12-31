@@ -54,6 +54,7 @@ use YSiteKit\Search\SearchProviders;
 use YSiteKit\UiTexts\DbTranslationLoader;
 use YSiteKit\UiTexts\UiTexts;
 use YSiteKit\WeeklySummary\SendWeeklySummary;
+use YSiteKit\WeeklySummary\SummaryPeriod;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -135,14 +136,19 @@ class YSiteKitServiceProvider extends ServiceProvider
         // Structured data: @jsonLd($node, ...) prints each node's <script type="application/ld+json">.
         $this->callAfterResolving('blade.compiler', fn ($blade) => $blade->directive('jsonLd', fn (string $expression) => "<?php echo \\YSiteKit\\StructuredData\\JsonLd::script({$expression}); ?>"));
 
-        // The weekly-summary module: Monday morning (weekly_summary.day / time; schedule false = the site schedules it).
+        // The weekly-summary module: Monday morning (weekly_summary.day / time), or the 1st
+        // at the same time for `period` 'month'; schedule false = the site schedules it.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             if (Modules::enabled(Modules::WEEKLY_SUMMARY) && config('y-site-kit.weekly_summary.schedule', true)) {
-                // Named like the sites' own tasks (Plánovač lists, runs and catches up by the name).
-                $schedule->command('weekly-summary:send')
+                $time = (string) config('y-site-kit.weekly_summary.time', '07:00');
+                // Named like the sites' own tasks (Plánovač lists, runs and catches up by the name) - the same name for a month.
+                $event = $schedule->command('weekly-summary:send')
                     ->name('weekly-summary:send')
-                    ->withoutOverlapping()
-                    ->weeklyOn((int) config('y-site-kit.weekly_summary.day', 1), (string) config('y-site-kit.weekly_summary.time', '07:00'));
+                    ->withoutOverlapping();
+
+                SummaryPeriod::configured() === SummaryPeriod::MONTH
+                    ? $event->monthlyOn(1, $time)
+                    : $event->weeklyOn((int) config('y-site-kit.weekly_summary.day', 1), $time);
             }
         });
 

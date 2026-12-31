@@ -136,6 +136,59 @@ it('sends one e-mail per user whose role holds the permission - not the superadm
     expect(WeeklySummary::recipients()->pluck('email')->sort()->values()->all())->toBe(['admin@example.test', 'owner@example.test']);
 });
 
+it('covers the last calendar month with `period` month, against the month before', function () {
+    config(['y-site-kit.weekly_summary.period' => 'month']);
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 07:00:00'));
+
+    $period = SummaryPeriod::last();
+    expect($period->unit)->toBe('month')
+        ->and($period->from->toDateTimeString())->toBe('2026-12-01 00:00:00')
+        ->and($period->to->toDateTimeString())->toBe('2026-12-31 23:59:59')
+        ->and($period->previous()->from->toDateTimeString())->toBe('2026-11-01 00:00:00')
+        ->and($period->previous()->to->toDateTimeString())->toBe('2026-11-30 23:59:59')
+        ->and($period->label())->toBe('december 2026')
+        ->and($period->title())->toBe('Mesačný prehľad')
+        ->and(SummaryPeriod::lastMonth(CarbonImmutable::parse('2027-03-31 10:00'))->from->toDateString())->toBe('2027-02-01')
+        ->and(SummaryPeriod::lastMonth(CarbonImmutable::parse('2027-03-31 10:00'))->previous()->to->toDateString())->toBe('2027-01-31');
+
+    // December's 4 visits (28., 30. 12.; the 22nd) against November's none; the January ones aren't counted.
+    PageView::query()->forceCreate(['url' => 'https://karavan.test/', 'ip' => '9.9.9.9', 'created_at' => '2026-11-15 10:00', 'updated_at' => '2026-11-15 10:00']);
+    $sections = collect(WeeklySummary::sections($period, $this->admin))->keyBy('title');
+    expect($sections['Návštevnosť']->lines[0])->toBe('Návštevy: 3 (+200 % oproti predošlému mesiacu)')
+        ->and(WeeklySummary::change(2, 1))->toBe(' (+100 % oproti predošlému mesiacu)');
+
+    $mail = (new WeeklySummaryMail($period, WeeklySummary::sections($period, $this->admin)))->toMail($this->admin);
+    expect($mail->subject)->toBe('Karavan - Mesačný prehľad, december 2026')
+        ->and((string) $mail->render())->toContain('Mesačný prehľad')->toContain('v mesiaci december 2026')->toContain('prvý deň každého mesiaca');
+
+    app()->setLocale('cs');
+    expect($period->title())->toBe('Měsíční přehled')->and($period->label())->toBe('prosinec 2026');
+    app()->setLocale('en');
+    expect($period->title())->toBe('Monthly summary')->and($period->label())->toBe('December 2026');
+});
+
+it('sends a month once, on the 1st at the weekly time, under the same task name', function () {
+    Notification::fake();
+    config(['y-site-kit.weekly_summary.period' => 'month']);
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 07:00:00'));
+
+    $this->artisan('weekly-summary:send')->expectsOutputToContain('december 2026')->assertSuccessful();
+    $this->artisan('weekly-summary:send')->expectsOutputToContain('went out already')->assertSuccessful();
+    Notification::assertSentTimes(WeeklySummaryMail::class, 1);
+    Notification::assertSentTo($this->admin, WeeklySummaryMail::class, fn (WeeklySummaryMail $mail) => $mail->period->unit === 'month');
+
+    // A week's lock doesn't stop the month (and the other way round).
+    config(['y-site-kit.weekly_summary.period' => 'week']);
+    $this->artisan('weekly-summary:send')->assertSuccessful();
+    Notification::assertSentTimes(WeeklySummaryMail::class, 2);
+
+    config(['y-site-kit.weekly_summary.period' => 'month']);
+    app()->forgetInstance(Schedule::class);
+    $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains((string) $event->command, 'weekly-summary:send'));
+    expect($events->first()?->expression)->toBe('0 7 1 * *')
+        ->and($events->first()?->description)->toBe('weekly-summary:send');
+});
+
 it('sends a week only once unless forced', function () {
     Notification::fake();
 
@@ -209,8 +262,8 @@ it('renders the e-mail with the texts and the links, a visitor\'s Markdown kept 
     $mail = (new WeeklySummaryMail($period, WeeklySummary::sections($period, $this->admin)))->toMail($this->admin);
     $html = (string) $mail->render();
 
-    expect($mail->subject)->toBe('Karavan - týždeň 28. 12. - 3. 1. 2027')
-        ->and($html)->toContain('Rezervácie')->toContain('Nové rezervácie: 2')
+    expect($mail->subject)->toBe('Karavan - Týždenný prehľad, 28. 12. - 3. 1. 2027')
+        ->and($html)->toContain('Týždenný prehľad')->toContain('každý pondelok')->toContain('Rezervácie')->toContain('Nové rezervácie: 2')
         ->toContain('href="https://example.test/admin/rezervacie"')
         ->toContain('[klikni](https://evil.test) *tučne*')
         ->not->toContain('href="https://evil.test"')
@@ -227,11 +280,14 @@ it('previews the summary in the console and through the route, sending nothing',
         ->assertSuccessful();
     $this->artisan('weekly-summary:send', ['--dry-run' => true])->expectsOutputToContain('admin@example.test: Rezervácie, Návštevnosť')->assertSuccessful();
 
-    $this->actingAs($this->admin)->get('/admin/tyzdenny-prehlad')->assertOk()->assertSee('Nové rezervácie: 2');
+    $this->actingAs($this->admin)->get('/admin/tyzdenny-prehlad')->assertOk()->assertSee('Nové rezervácie: 2')->assertSee('<title>Týždenný prehľad</title>', false);
 
     WeeklySummaryTestReservations::$count = 0;
     PageView::query()->delete();
-    $this->actingAs($this->admin)->get('/admin/tyzdenny-prehlad')->assertOk()->assertSee('by sa neposlal');
+    $this->actingAs($this->admin)->get('/admin/tyzdenny-prehlad')->assertOk()->assertSee('by sa neposlal')->assertSee('Tento týždeň nič');
+
+    config(['y-site-kit.weekly_summary.period' => 'month']);
+    $this->actingAs($this->admin)->get('/admin/tyzdenny-prehlad')->assertOk()->assertSee('<title>Mesačný prehľad</title>', false)->assertSee('Tento mesiac nič');
 
     Notification::assertNothingSent();
 });

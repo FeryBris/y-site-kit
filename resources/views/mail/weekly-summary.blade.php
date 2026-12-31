@@ -1,5 +1,7 @@
 @php($md = fn (string $text) => \YSiteKit\WeeklySummary\WeeklySummary::markdown($text))
 <x-mail::message>
+# {{ $md($title) }}
+
 {{ $md($intro) }}
 
 @foreach ($sections as $section)
