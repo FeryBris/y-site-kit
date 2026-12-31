@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 use YSiteKit\Backups\DatabaseBackup;
 use YSiteKit\Health\Processes;
+use YSiteKit\Mail\MailDns;
 use YSiteKit\Modules;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 use YSiteKit\TwoFactor\TwoFactor;
@@ -187,6 +188,13 @@ class ServerChecks
         $this->check(self::t('mailer'), ! in_array($mailer, ['log', 'array'], true), "MAIL_MAILER = {$mailer}");
         $from = (string) config('mail.from.address');
         $this->check(self::t('sender'), filled($from) && $from !== 'hello@example.com', config('mail.from.name')." <{$from}>");
+
+        // The mail-dns module: the domain's SPF, DKIM and DMARC records.
+        if (Modules::enabled(Modules::MAIL_DNS)) {
+            foreach (MailDns::check() as $record) {
+                $this->result(self::t("mail_dns.{$record['key']}"), $record['status'], self::t("mail_dns.{$record['detail']}", $record['replace']));
+            }
+        }
     }
 
     /** The kit's text - the site's own (`site-check.*` in its lang files) first. */

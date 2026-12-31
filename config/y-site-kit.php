@@ -43,7 +43,9 @@ return [
     //              (Calendar\CalendarFeed, CalendarFeedController);
     // 'web-vitals' - LCP, CLS and INP from real visits, p75 per page and day
     //                (WebVitals\WebVitalsController, WebVitalsReport, the
-    //                y-site-kit::web-vitals partial).
+    //                y-site-kit::web-vitals partial);
+    // 'mail-dns' - the mail domain's SPF, DKIM and DMARC records in Kontrola
+    //              webu's e-mail group (Mail\MailDns).
     'modules' => [],
 
     'media' => [
@@ -314,6 +316,16 @@ return [
         'beneficiary' => env('PAY_BY_SQUARE_BENEFICIARY'),
         // {{ $qr }} in Blade: the SVG's width in px.
         'size' => 200,
+    ],
+
+    'mail_dns' => [
+        // The domain checked (null = the sender's, mail.from.address).
+        'domain' => env('MAIL_DNS_DOMAIN'),
+        // The DKIM selectors the mail service signs with ({selector}._domainkey):
+        // e.g. Ploi / own server 'default', Google 'google', Microsoft 'selector1', 'selector2'.
+        'dkim_selectors' => array_filter(explode(',', (string) env('MAIL_DKIM_SELECTORS', ''))),
+        // How long the answers are kept (0 = asked every time).
+        'cache_minutes' => 60,
     ],
 
     'privacy' => [

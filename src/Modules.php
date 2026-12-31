@@ -53,6 +53,8 @@ final class Modules
 
     public const WEB_VITALS = 'web-vitals';
 
+    public const MAIL_DNS = 'mail-dns';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
