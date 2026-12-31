@@ -10,6 +10,8 @@ use YSiteKit\Modules;
  * `media.variants`, images uploaded before have only the older ones. Only
  * the missing sizes are made; the existing ones stay. An image narrower
  * than `media.variants_min_width` is left out (it gets no default sizes).
+ * With `media.avif` on (and a server writing AVIF), a size without its AVIF
+ * copy counts as missing too: it's made again, with the copy.
  */
 class BackfillMediaVariants extends Command
 {
@@ -34,7 +36,7 @@ class BackfillMediaVariants extends Command
             ->whereNotNull('original_sha256')
             ->get()
             ->filter(fn (MediaFile $media) => ImagePreset::wantsDefaults($media->width))
-            ->map(fn (MediaFile $media) => [$media, array_diff_key($defaults, $media->variants ?? [])])
+            ->map(fn (MediaFile $media) => [$media, static::missing($media, $defaults)])
             ->filter(fn (array $target) => $target[1] !== []);
 
         if ($targets->isEmpty()) {
@@ -62,5 +64,17 @@ class BackfillMediaVariants extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $defaults
+     * @return array<string, array<string, mixed>> The default sizes this image lacks.
+     */
+    public static function missing(MediaFile $media, array $defaults): array
+    {
+        $variants = $media->variants ?? [];
+
+        return array_filter($defaults, fn (array $options, string $name) => ! isset($variants[$name])
+            || (! isset($variants[$name]['avif']) && Avif::appliesTo($name, Media::imageExtension())), ARRAY_FILTER_USE_BOTH);
     }
 }

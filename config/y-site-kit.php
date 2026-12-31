@@ -77,6 +77,15 @@ return [
         'share' => null,
         // The proportional sizes in srcset, smallest first (null = small, medium, large).
         'srcset' => null,
+        // AVIF copies beside the srcset sizes' WebP files (MediaFile::pictureSources()
+        // for a <picture>) - only when the server's GD / Imagick writes AVIF
+        // (else skipped; Kontrola webu warns). Existing images: then
+        // php artisan media:backfill-variants.
+        'avif' => (bool) env('MEDIA_AVIF', false),
+        // The variants that get one (null = the srcset sizes) and their
+        // quality (null = each variant's own).
+        'avif_variants' => null,
+        'avif_quality' => null,
         // Upload limits in KB (MediaUploadSize): videos, anything else.
         'max_kb' => 20000,
         'max_video_kb' => 512000,

@@ -32,3 +32,4 @@
 - Mail DNS check (SPF, DKIM, DMARC of the sender's domain, in the site check)
 - Search statistics (top queries, queries finding nothing, no user data)
 - Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one)
+- AVIF image copies beside the WebP variants (opt-in, only where GD / Imagick writes AVIF), <picture> sources per format

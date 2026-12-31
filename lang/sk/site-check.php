@@ -35,6 +35,8 @@ return [
     'backup' => 'Záloha databázy',
     'backup_last' => 'Posledná :ago - Systém > Údržba',
     'backup_none' => 'Zatiaľ žiadna - Systém > Údržba > Zálohovať databázu',
+    'avif' => 'Obrázky AVIF',
+    'avif_missing' => 'Knižnica obrázkov (GD / Imagick) nevie zapisovať AVIF - obrázky majú len WebP (media.avif)',
     'sitemap' => 'Sitemap',
     'sitemap_at' => 'Vygenerovaná :ago',
     'sitemap_none' => 'Chýba - Systém > Údržba',

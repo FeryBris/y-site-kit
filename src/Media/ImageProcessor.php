@@ -25,9 +25,10 @@ class ImageProcessor
 {
     /**
      * @param  array<string, mixed>  $options  width, height, fit, allow_upscale, focal_x, focal_y, blur, greyscale, brightness, contrast, gamma, extension, quality
+     * @param  array<string, EncoderInterface>  $alsoAs  more copies of the same picture: destination => encoder (an AVIF beside the WebP)
      * @return array{width: int, height: int}
      */
-    public function process(string $source, string $destination, array $options = [], ?EncoderInterface $encoder = null, ?string $disk = null): array
+    public function process(string $source, string $destination, array $options = [], ?EncoderInterface $encoder = null, ?string $disk = null, array $alsoAs = []): array
     {
         $image = $this->manager()->decode($source);
 
@@ -39,6 +40,10 @@ class ImageProcessor
         $encoder ??= $this->encoderFromExtension($options['extension'] ?? Media::imageExtension(), $options['quality'] ?? 85);
 
         Storage::disk($disk ?? Media::disk())->put($destination, (string) $image->encode($encoder));
+
+        foreach ($alsoAs as $path => $extra) {
+            Storage::disk($disk ?? Media::disk())->put($path, (string) $image->encode($extra));
+        }
 
         return ['width' => $image->width(), 'height' => $image->height()];
     }

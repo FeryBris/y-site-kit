@@ -279,8 +279,8 @@ class MediaFileService
                     $this->deleteIfExists($oldPath);
                 }
 
-                foreach ($oldVariants as $variant) {
-                    $this->deleteIfExists($variant['path'] ?? null, Media::disk());
+                foreach (Avif::paths($oldVariants) as $path) {
+                    $this->deleteIfExists($path, Media::disk());
                 }
 
                 $media->update(['status' => MediaStatus::Processing]);
@@ -390,8 +390,8 @@ class MediaFileService
     {
         $this->deleteIfExists($media->path, $media->disk ?? Media::disk());
 
-        foreach (is_array($media->variants) ? $media->variants : [] as $variant) {
-            $this->deleteIfExists($variant['path'] ?? null, Media::disk());
+        foreach (Avif::paths($media->variants) as $path) {
+            $this->deleteIfExists($path, Media::disk());
         }
 
         $media->delete();

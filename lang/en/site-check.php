@@ -35,6 +35,8 @@ return [
     'backup' => 'Database backup',
     'backup_last' => 'Last :ago - System > Maintenance',
     'backup_none' => 'None yet - System > Maintenance > Back up the database',
+    'avif' => 'AVIF images',
+    'avif_missing' => 'The image library (GD / Imagick) can\'t write AVIF - images get WebP only (media.avif)',
     'sitemap' => 'Sitemap',
     'sitemap_at' => 'Generated :ago',
     'sitemap_none' => 'Missing - System > Maintenance',

@@ -10,6 +10,7 @@ use Throwable;
 use YSiteKit\Backups\DatabaseBackup;
 use YSiteKit\Health\Processes;
 use YSiteKit\Mail\MailDns;
+use YSiteKit\Media\Avif;
 use YSiteKit\Modules;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 use YSiteKit\TwoFactor\TwoFactor;
@@ -169,6 +170,11 @@ class ServerChecks
             $latest = DatabaseBackup::latest();
             $this->check(self::t('backup'), DatabaseBackup::isFresh(),
                 $latest ? self::t('backup_last', ['ago' => $latest->diffForHumans()]) : self::t('backup_none'), self::WARNING);
+        }
+
+        // The media module's AVIF copies: wanted, but the image library can't write them.
+        if (Modules::enabled(Modules::MEDIA) && Avif::wanted()) {
+            $this->check(self::t('avif'), Avif::supported(), Avif::supported() ? null : self::t('avif_missing'), self::WARNING);
         }
 
         if (Modules::enabled(Modules::SITEMAP)) {

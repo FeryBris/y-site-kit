@@ -86,11 +86,17 @@ class GenerateMediaVariantsJob implements ShouldBeUnique, ShouldQueue
 
                 $path = $folder.'/'.$hasher->variantFilename($originalHash, array_merge($options, ['name' => $name]), $this->extension);
 
+                // The AVIF copy (`media.avif`, when the server writes AVIF): the same picture, encoded twice.
+                $avif = Avif::appliesTo($name, $this->extension)
+                    ? $folder.'/'.$hasher->variantFilename($originalHash, array_merge($options, ['name' => $name]), 'avif')
+                    : null;
+
                 $dimensions = $processor->process(
                     source: $source,
                     destination: $path,
                     options: array_merge($options, ['extension' => $this->extension]),
                     encoder: $processor->encoderFromExtension($this->extension, $options['quality'] ?? 85),
+                    alsoAs: $avif ? [$avif => $processor->encoderFromExtension('avif', Avif::quality($options))] : [],
                 );
 
                 $generated[$name] = [
@@ -99,6 +105,10 @@ class GenerateMediaVariantsJob implements ShouldBeUnique, ShouldQueue
                     'height' => $dimensions['height'],
                     'sha256' => $hasher->storage($path),
                 ];
+
+                if ($avif) {
+                    $generated[$name]['avif'] = ['path' => $avif, 'sha256' => $hasher->storage($avif)];
+                }
             }
 
             // Read again: another job may have saved its own meanwhile.

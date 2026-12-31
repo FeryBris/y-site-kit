@@ -57,10 +57,8 @@ class PruneMediaOrphans extends Command
         foreach ($model::query()->select(['id', 'disk', 'path', 'variants'])->lazyById() as $media) {
             $known[($media->disk ?: Media::disk()).':'.$media->path] = true;
 
-            foreach (is_array($media->variants) ? $media->variants : [] as $variant) {
-                if (isset($variant['path'])) {
-                    $known[Media::disk().':'.$variant['path']] = true;
-                }
+            foreach (Avif::paths($media->variants) as $path) {
+                $known[Media::disk().':'.$path] = true;
             }
         }
 

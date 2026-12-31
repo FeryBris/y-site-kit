@@ -253,6 +253,51 @@ class MediaFile extends Model
         ];
     }
 
+    /**
+     * The `<source>` elements of a `<picture>`: a srcset per format, the
+     * smallest file first - AVIF (`media.avif`), then the variants' own
+     * format (WebP). Only formats the image has: none before its variants
+     * are made, no AVIF one without AVIF copies. responsiveImage()'s
+     * src / srcset stay the `<img>` inside.
+     *
+     * @return list<array{type: string, srcset: string}>
+     */
+    public function pictureSources(): array
+    {
+        $variants = collect(ImagePreset::srcset())
+            ->map(fn (string $name) => $this->variants[$name] ?? null)
+            ->filter(fn ($variant) => isset($variant['path'], $variant['width']))
+            ->sortBy('width');
+
+        $sources = [];
+
+        $avif = $variants->filter(fn (array $variant) => isset($variant['avif']['path']));
+        if ($avif->isNotEmpty()) {
+            $sources[] = [
+                'type' => 'image/avif',
+                'srcset' => $avif->map(fn (array $variant) => $this->publicUrl($variant['avif']['path']).' '.(int) $variant['width'].'w')->implode(', '),
+            ];
+        }
+
+        $own = $variants->groupBy(fn (array $variant) => strtolower(pathinfo($variant['path'], PATHINFO_EXTENSION)));
+        foreach ($own as $extension => $group) {
+            $sources[] = [
+                'type' => MediaFileService::imageMimeType((string) $extension),
+                'srcset' => $group->map(fn (array $variant) => $this->publicUrl($variant['path']).' '.(int) $variant['width'].'w')->implode(', '),
+            ];
+        }
+
+        return $sources;
+    }
+
+    /** One named variant's AVIF copy's URL, null without one. */
+    public function variantAvifUrl(string $name): ?string
+    {
+        $path = $this->variants[$name]['avif']['path'] ?? null;
+
+        return $path ? $this->publicUrl($path) : null;
+    }
+
     /** The alt text in the current language - the site's model translates `alt`. */
     public function altText(): ?string
     {
