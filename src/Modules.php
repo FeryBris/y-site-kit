@@ -59,6 +59,8 @@ final class Modules
 
     public const SESSIONS = 'sessions';
 
+    public const WEEKLY_SUMMARY = 'weekly-summary';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);

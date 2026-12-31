@@ -49,7 +49,10 @@ return [
     // 'search-stats' - what visitors search, which searches find nothing
     //                  (SearchStats\SearchStats::record(), top(), withoutResults());
     // 'sessions' - Profil's signed-in devices and "sign out everywhere else"
-    //              (Sessions\Sessions, SessionsController; SESSION_DRIVER=database).
+    //              (Sessions\Sessions, SessionsController; SESSION_DRIVER=database);
+    // 'weekly-summary' - Monday's e-mail to the client's admins: the site's
+    //                    sections and the kit's (WeeklySummary\WeeklySummary,
+    //                    weekly-summary:send, WeeklySummaryPreviewController).
     'modules' => [],
 
     'media' => [
@@ -359,6 +362,34 @@ return [
         'max_length' => 100,
         // Days of counts kept (y-site-kit:prune).
         'keep_days' => 365,
+    ],
+
+    'weekly_summary' => [
+        // Who gets it: users whose role holds this permission (the access
+        // module's roles); superadmins only when included. Or a callable
+        // returning the users (`recipients`), e.g. 'App\\Support\\Recipients'.
+        'permission' => 'receive-weekly-summary',
+        'include_superadmins' => false,
+        'recipients' => null,
+        // The users' model (null = auth.providers.users.model).
+        'user_model' => null,
+        // The site's sections (SummaryProvider classes), before the kit's;
+        // a service provider may add more: WeeklySummary::add().
+        'providers' => [],
+        // The kit's sections, each only with its module on.
+        'builtin' => ['page-views', 'errors', 'search-stats'],
+        // The admin pages the kit's sections link to (route names; a missing one: no link).
+        'links' => [
+            'page-views' => 'admin.page-views.index',
+            'errors' => 'admin.errors.index',
+            'search-stats' => null,
+        ],
+        // Scheduled by the kit: day (0 = Sunday, 1 = Monday) and time; false = the site schedules weekly-summary:send.
+        'schedule' => true,
+        'day' => 1,
+        'time' => '07:00',
+        // The name in the subject (null = app.name).
+        'site_name' => null,
     ],
 
     'privacy' => [

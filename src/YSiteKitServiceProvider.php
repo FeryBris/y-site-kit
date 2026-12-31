@@ -4,6 +4,7 @@ namespace YSiteKit;
 
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
@@ -51,6 +52,7 @@ use YSiteKit\Queue\WorkerHeartbeat;
 use YSiteKit\Search\SearchProviders;
 use YSiteKit\UiTexts\DbTranslationLoader;
 use YSiteKit\UiTexts\UiTexts;
+use YSiteKit\WeeklySummary\SendWeeklySummary;
 
 /**
  * Registers `health:token`, the kit's config (y-site-kit.php: the modules
@@ -129,8 +131,16 @@ class YSiteKitServiceProvider extends ServiceProvider
                 : $path);
         }
 
+        // The weekly-summary module: Monday morning (weekly_summary.day / time; schedule false = the site schedules it).
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            if (Modules::enabled(Modules::WEEKLY_SUMMARY) && config('y-site-kit.weekly_summary.schedule', true)) {
+                $schedule->command('weekly-summary:send')
+                    ->weeklyOn((int) config('y-site-kit.weekly_summary.day', 1), (string) config('y-site-kit.weekly_summary.time', '07:00'));
+            }
+        });
+
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, RestoreCheckBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, RestoreCheckBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class, SendWeeklySummary::class]);
             // Only with the module: a site that hasn't switched keeps its own ui-texts:* commands.
             if (Modules::enabled(Modules::UI_TEXTS)) {
                 $this->commands(UiTexts::commands());
