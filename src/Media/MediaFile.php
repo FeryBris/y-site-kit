@@ -224,9 +224,10 @@ class MediaFile extends Model
      * srcset sizes (small 400, medium 800, large 1600 px), the original only
      * when there's no large one. The same rule as the sites' mediaHelper.ts.
      * With the focal point as CSS object-position, and the original's width
-     * and height (the image's proportions, so the page doesn't jump).
+     * and height (the image's proportions, so the page doesn't jump), and the
+     * `<picture>` sources (pictureSources(): AVIF first, when made).
      *
-     * @return array{alt: string|null, src: string|null, srcset: string|null, position: string|null, width: int|null, height: int|null}
+     * @return array{alt: string|null, src: string|null, srcset: string|null, position: string|null, width: int|null, height: int|null, sources: list<array{type: string, srcset: string}>}
      */
     public function responsiveImage(): array
     {
@@ -250,6 +251,7 @@ class MediaFile extends Model
             'position' => $this->objectPosition(),
             'width' => $this->width ? (int) $this->width : null,
             'height' => $this->height ? (int) $this->height : null,
+            'sources' => $this->pictureSources(),
         ];
     }
 

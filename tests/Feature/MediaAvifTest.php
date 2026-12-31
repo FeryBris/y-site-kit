@@ -51,6 +51,7 @@ it('makes an AVIF copy of each srcset size and lists it first in the picture sou
         ->and($sources[1]['srcset'])->toContain('.webp?v=')
         // The existing fields stay as they were.
         ->and($image->responsiveImage()['srcset'])->not->toContain('.avif')
+        ->and($image->responsiveImage()['sources'])->toBe($sources)
         ->and($image->variantAvifUrl('medium'))->toContain('.avif');
 
     $avifPaths = collect($image->variants)->pluck('avif.path')->filter()->values();
