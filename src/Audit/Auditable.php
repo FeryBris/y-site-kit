@@ -56,6 +56,11 @@ trait Auditable
             return;
         }
 
+        // Záznam zmien's "restore an older version" (AuditRestorer).
+        if ($action === 'updated' && AuditRestorer::isRestoring()) {
+            $action = 'reverted';
+        }
+
         AuditLog::record($action, $this, $this->auditLabel(), $changes);
     }
 

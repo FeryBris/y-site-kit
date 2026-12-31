@@ -280,6 +280,11 @@ return [
     'audit_log' => [
         // AuditLog::pruneOld() deletes the entries older than this.
         'retention_months' => (int) env('AUDIT_LOG_RETENTION_MONTHS', 12),
+        // Záznam zmien's "restore an older version" (AuditRestorer,
+        // AuditRestoreController): model class => the columns that may be
+        // put back, e.g. [App\Models\Article::class => ['title', 'perex', 'content']].
+        // Empty: nothing can be restored.
+        'restorable' => [],
     ],
 
     'backups' => [
