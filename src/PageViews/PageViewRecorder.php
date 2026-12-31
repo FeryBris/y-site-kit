@@ -93,7 +93,14 @@ final class PageViewRecorder
                 if (VisitCountry::isEnabled()) {
                     $data['country'] = VisitCountry::of($data['ip']);
                 }
-                Crawlers::check($model::create($data));
+                // ...then the address without its last part, the visitor kept as a hash (ShortIp).
+                $ip = $data['ip'];
+                $view = new $model;
+                if ($ip !== null && ShortIp::isEnabled($view->getTable(), $view->getConnectionName())) {
+                    $data[ShortIp::COLUMN] = ShortIp::visitor($ip);
+                    $data['ip'] = ShortIp::shorten($ip);
+                }
+                Crawlers::check($model::create($data), $ip);
             } catch (Throwable $e) {
                 report($e);
             }

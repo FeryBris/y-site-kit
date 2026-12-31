@@ -6,7 +6,7 @@
 - Scheduler monitoring
 - What must run on the server (scheduler, queue, Reverb) and whether it does
 - Error monitoring
-- Page views
+- Page views, with shorter IP addresses (IPv4 /24, IPv6 /48) and a visitor hash for the counts
 - Redirects
 - Maintenance switch
 - Weak-password list

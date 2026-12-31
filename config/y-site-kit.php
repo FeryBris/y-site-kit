@@ -219,6 +219,18 @@ return [
         // Each visit's country from its IP (VisitCountry) - the site has a
         // page_views.country column and schedules page-views:geo-update monthly.
         'country' => false,
+        // Each new visit's address without its last part (IPv4 /24, IPv6
+        // /48), after the country lookup (ShortIp) - when the table has the
+        // `visitor` column (the kit's add_visitor_to_page_views_table
+        // migration), which keeps a hash of the full address so unique
+        // visitors count as before (PageView::visitorKey(), countVisitors()).
+        // Old rows: php artisan page-views:shorten-ips, by hand.
+        'short_ips' => (bool) env('PAGE_VIEWS_SHORT_IPS', true),
+        // The visitor hash's key: null = the same for good (every period
+        // counts exactly as with full addresses); 'day' = a new one each day
+        // (nothing links a visitor's days; a 30-day count then counts a
+        // returning visitor once per day).
+        'visitor_salt' => null,
         // Pages not counted as visits - the sign-in, registration and password pages.
         'skip_pages' => ['auth.*'],
         // A crawler: one address opening this many different pages within these seconds.

@@ -243,9 +243,10 @@ final class VisitFilters
         // "2026-12" or "2026-12-19" - the start of the date's text, in MySQL and SQLite alike.
         $length = $isByMonth ? 7 : 10;
         $from = $from->locale(app()->getLocale());
+        $visitor = PageView::visitorKey($visits->getModel()->getTable());
 
         $rows = $visits->whereBetween($createdAt, [$from, $to])
-            ->selectRaw("SUBSTR({$createdAt}, 1, {$length}) as date, COUNT(*) as views, COUNT(DISTINCT {$visits->qualifyColumn('ip')}) as visitors")
+            ->selectRaw("SUBSTR({$createdAt}, 1, {$length}) as date, COUNT(*) as views, COUNT(DISTINCT {$visitor}) as visitors")
             ->groupBy('date')
             ->toBase()
             ->get()

@@ -39,6 +39,7 @@ use YSiteKit\Media\BackfillMediaVariants;
 use YSiteKit\Media\PruneMediaOrphans;
 use YSiteKit\PageViews\FillVisitCountries;
 use YSiteKit\PageViews\MarkBots;
+use YSiteKit\PageViews\ShortenStoredIps;
 use YSiteKit\PageViews\UpdateCountryFile;
 use YSiteKit\Performance\HttpCalls;
 use YSiteKit\Performance\SlowQueries;
@@ -127,7 +128,7 @@ class YSiteKitServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
+            $this->commands([GenerateHealthStatusToken::class, BackupDatabase::class, VerifyBackup::class, SyncAccess::class, UpdateCountryFile::class, FillVisitCountries::class, MarkBots::class, ShortenStoredIps::class, PruneOld::class, BackfillMediaVariants::class, PruneMediaOrphans::class]);
             // Only with the module: a site that hasn't switched keeps its own ui-texts:* commands.
             if (Modules::enabled(Modules::UI_TEXTS)) {
                 $this->commands(UiTexts::commands());

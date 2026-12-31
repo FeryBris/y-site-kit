@@ -3,7 +3,6 @@
 namespace YSiteKit\PageViews;
 
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -22,19 +21,26 @@ final class Crawlers
         return $ip !== null && Cache::has(self::key($ip));
     }
 
-    /** After a visit is stored: marks its address when it has just crawled. */
-    public static function check(PageView $view): void
+    /**
+     * After a visit is stored: marks its address when it has just crawled.
+     * $ip is the full address (the stored one may be short, ShortIp) - the
+     * visitor hash tells such visits apart.
+     */
+    public static function check(PageView $view, ?string $ip = null): void
     {
-        if (! $view->ip || $view->robot) {
+        $ip ??= $view->ip;
+        if (! $ip || $view->robot) {
             return;
         }
 
+        [$column, $value] = $view->getAttribute(ShortIp::COLUMN) ? [ShortIp::COLUMN, $view->getAttribute(ShortIp::COLUMN)] : ['ip', $view->ip];
         $from = now()->subSeconds(self::seconds());
-        $pages = self::query($view)->where('ip', $view->ip)->where('created_at', '>=', $from)
+        $pages = self::query($view)->where($column, $value)->where('created_at', '>=', $from)
             ->whereNull('robot')->distinct()->count('page_key');
 
         if ($pages >= self::pages()) {
-            self::mark($view, $view->ip, $from);
+            self::query($view)->where($column, $value)->where('created_at', '>=', $from)->whereNull('robot')->update(['robot' => self::ROBOT]);
+            Cache::put(self::key($ip), true, now()->addDay());
         }
     }
 
@@ -44,19 +50,31 @@ final class Crawlers
      */
     public static function markStored(string $model): int
     {
-        $marked = 0;
-        $ips = $model::query()->whereNull('robot')->whereNotNull('ip')
-            ->select('ip')->groupBy('ip')->havingRaw('COUNT(DISTINCT page_key) >= ?', [self::pages()])->pluck('ip');
+        if (! ShortIp::hasColumn((new $model)->getTable(), (new $model)->getConnectionName())) {
+            return self::markStoredBy($model, 'ip');
+        }
 
-        foreach ($ips as $ip) {
-            $visits = $model::query()->where('ip', $ip)->whereNull('robot')->orderBy('created_at')->get(['id', 'page_key', 'created_at']);
+        // Short addresses: each visitor by its hash; the rows from before it by their address.
+        return self::markStoredBy($model, ShortIp::COLUMN)
+            + self::markStoredBy($model, 'ip', fn (Builder $q) => $q->whereNull(ShortIp::COLUMN));
+    }
+
+    private static function markStoredBy(string $model, string $column, ?callable $scope = null): int
+    {
+        $marked = 0;
+        $query = fn () => $model::query()->whereNull('robot')->when($scope, fn (Builder $q) => $scope($q));
+        $values = $query()->whereNotNull($column)
+            ->select($column)->groupBy($column)->havingRaw('COUNT(DISTINCT page_key) >= ?', [self::pages()])->pluck($column);
+
+        foreach ($values as $value) {
+            $visits = $query()->where($column, $value)->orderBy('created_at')->get(['id', 'page_key', 'created_at']);
             $start = 0;
             foreach ($visits as $i => $visit) {
                 while ($visits[$start]->created_at->lt($visit->created_at->copy()->subSeconds(self::seconds()))) {
                     $start++;
                 }
                 if ($visits->slice($start, $i - $start + 1)->pluck('page_key')->unique()->count() >= self::pages()) {
-                    $marked += $model::query()->where('ip', $ip)->whereNull('robot')
+                    $marked += $query()->where($column, $value)
                         ->where('created_at', '>=', $visits[$start]->created_at)->update(['robot' => self::ROBOT]);
                     break;
                 }
@@ -64,12 +82,6 @@ final class Crawlers
         }
 
         return $marked;
-    }
-
-    private static function mark(PageView $view, string $ip, Carbon $from): void
-    {
-        self::query($view)->where('ip', $ip)->where('created_at', '>=', $from)->whereNull('robot')->update(['robot' => self::ROBOT]);
-        Cache::put(self::key($ip), true, now()->addDay());
     }
 
     private static function query(PageView $view): Builder

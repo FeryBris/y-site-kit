@@ -5,6 +5,7 @@ namespace YSiteKit\PageViews;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Expression;
 
 /**
  * One visit (PageViewRecorder). The site's model extends it (its table,
@@ -27,6 +28,7 @@ class PageView extends Model
         'attempted_url',
         'method',
         'ip',
+        'visitor',
         'user_agent',
         'referrer',
         'accept_language',
@@ -103,6 +105,28 @@ class PageView extends Model
     public function scopeErrors(Builder $query): void
     {
         $query->where('page_key', self::errorPage());
+    }
+
+    /**
+     * What tells visitors apart in a count - COUNT(DISTINCT ...): the
+     * `visitor` hash when the table has it (short addresses, ShortIp), the
+     * address for rows stored before it; just the address without the column.
+     */
+    public static function visitorKey(?string $table = null): string
+    {
+        $prefix = $table !== null ? "{$table}." : '';
+
+        return ShortIp::hasColumn($table ?? (new (ShortIp::model()))->getTable())
+            ? "COALESCE({$prefix}visitor, {$prefix}ip)"
+            : "{$prefix}ip";
+    }
+
+    /** The unique visitors among these visits (instead of distinct('ip')->count('ip')). */
+    public static function countVisitors(Builder $visits): int
+    {
+        $table = $visits->getModel()->getTable();
+
+        return (int) $visits->toBase()->distinct()->count(new Expression(self::visitorKey($table)));
     }
 
     public static function errorPage(): string
