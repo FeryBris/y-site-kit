@@ -10,6 +10,7 @@ use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use YSiteKit\Modules;
 
 /**
  * A Slovak PAY by square payment QR code (the bysquare standard, version
@@ -57,6 +58,12 @@ final class PayBySquare implements Htmlable
             $this->{$field} === null || preg_match('/^\d{1,'.$digits.'}$/', $this->{$field}) || throw new InvalidArgumentException("The {$field} must be up to {$digits} digits.");
         }
         $bic === null || preg_match('/^[A-Z0-9]{8}([A-Z0-9]{3})?$/', strtoupper($bic)) || throw new InvalidArgumentException("Not a BIC: {$bic}");
+    }
+
+    /** The site shows payment QR codes: the 'pay-by-square' module is on. */
+    public static function enabled(): bool
+    {
+        return Modules::enabled(Modules::PAY_BY_SQUARE);
     }
 
     /** The tab-separated fields (Pay, table 15 of the standard), before the checksum. */
@@ -121,8 +128,13 @@ final class PayBySquare implements Htmlable
     }
 
     /** {{ $qr }} in Blade: the inline SVG. */
+    /** {{ $qr }} in Blade: the SVG, or nothing while the module is off. */
     public function toHtml(): string
     {
+        if (! self::enabled()) {
+            return '';
+        }
+
         return $this->svg((int) config('y-site-kit.pay_by_square.size', 200));
     }
 

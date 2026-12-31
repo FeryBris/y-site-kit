@@ -109,6 +109,7 @@ it('writes an LZMA stream liblzma reads too', function () {
 });
 
 it('renders the QR as SVG, in Blade, as PNG and as a data URI', function () {
+    config(['y-site-kit.modules' => ['pay-by-square']]);
     $qr = new PayBySquare(iban: 'SK9611000000002918599669', amount: 10, beneficiary: 'X');
 
     expect($qr->svg(150))->toStartWith('<svg')->toContain('width="150"')
@@ -117,4 +118,16 @@ it('renders the QR as SVG, in Blade, as PNG and as a data URI', function () {
     if (extension_loaded('gd')) {
         expect(substr($qr->png(), 0, 8))->toBe("\x89PNG\r\n\x1a\n");
     }
+});
+
+it('is a switch: off by default, Blade prints nothing then; on with the pay-by-square module', function () {
+    $qr = new PayBySquare(iban: 'SK9611000000002918599669', amount: 10, beneficiary: 'X');
+
+    expect(PayBySquare::enabled())->toBeFalse()
+        ->and(Blade::render('<div>{{ $qr }}</div>', ['qr' => $qr]))->toBe('<div></div>');
+
+    config(['y-site-kit.modules' => ['pay-by-square']]);
+
+    expect(PayBySquare::enabled())->toBeTrue()
+        ->and(Blade::render('<div>{{ $qr }}</div>', ['qr' => $qr]))->toStartWith('<div><svg');
 });

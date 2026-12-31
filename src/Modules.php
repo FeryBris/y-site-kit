@@ -63,6 +63,9 @@ final class Modules
 
     public const DATA_EXPORT = 'data-export';
 
+    // PAY by square QR codes on payments (Payments\PayBySquare::enabled()).
+    public const PAY_BY_SQUARE = 'pay-by-square';
+
     public static function enabled(string $module): bool
     {
         return in_array($module, (array) config('y-site-kit.modules', []), true);
