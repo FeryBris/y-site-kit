@@ -17,13 +17,17 @@ use Throwable;
  * only counted.
  *
  * ok: every live table restored, counts close (rows added since the
- * backup are expected); warning: a table off by more than
+ * backup are expected); not_configured: a MySQL dump and no scratch
+ * connection set up (nothing tried - not a failure); warning: a table off by more than
  * `restore_tolerance` percent (and 10 rows); error: no backup, a failed
  * restore, a live table missing. The result is kept next to the backups.
  */
 final class BackupRestoreCheck
 {
     private const RESULT = '.restore-check.json';
+
+    /** The status when a MySQL site has no scratch database set up (nothing was tried). */
+    public const NOT_CONFIGURED = 'not_configured';
 
     /** A difference under this many rows is never a warning. */
     private const MIN_ROWS = 10;
@@ -53,8 +57,10 @@ final class BackupRestoreCheck
         $isSqlite = str_ends_with($latest['name'], '.sqlite.gz');
         $connection ??= config('y-site-kit.backups.restore_connection') ?: config('y-site-kit.backups.verify_connection');
 
-        if (! $isSqlite && ! $connection) {
-            return $this->store($result('error', 'no scratch database to restore into (backups.restore_connection)'));
+        // No scratch database set up for a MySQL dump - not a failed restore: the
+        // site hasn't been given one yet (neutral, with what to set).
+        if (! $isSqlite && ! self::isConfigured($connection)) {
+            return $this->store($result(self::NOT_CONFIGURED, 'no scratch database to restore into (backups.restore_connection)'));
         }
 
         try {
@@ -80,6 +86,17 @@ final class BackupRestoreCheck
         $detail = $missing !== [] ? 'missing tables: '.implode(', ', array_slice($missing, 0, 5)) : ($warn ? 'row counts differ beyond '.self::tolerance().' %' : null);
 
         return $this->store($result($status, $detail, $target, count($restored), $missing, $differences));
+    }
+
+    /**
+     * A scratch connection is set up: named, in config/database.php, with a
+     * database name. Whether it answers is the restore's own check (a failure).
+     */
+    public static function isConfigured(?string $connection): bool
+    {
+        $db = $connection ? config("database.connections.{$connection}") : null;
+
+        return is_array($db) && filled($db['database'] ?? null);
     }
 
     /** @return array<string, mixed>|null */

@@ -43,6 +43,7 @@ class RestoreCheckBackup extends Command
         match ($result['status']) {
             'ok' => $this->components->info($summary.'.'),
             'warning' => $this->components->warn($summary." - {$result['detail']}."),
+            BackupRestoreCheck::NOT_CONFIGURED => $this->components->warn("Not set up: {$result['detail']}."),
             default => $this->components->error("Backup {$result['backup']}: {$result['detail']}"),
         };
 

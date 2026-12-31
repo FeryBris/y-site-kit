@@ -99,8 +99,22 @@ it('needs a scratch connection for a MySQL dump, and the module', function () {
     is_dir($this->dir) || mkdir($this->dir, 0750, true);
     file_put_contents($this->dir.'/db-2026-12-28-010000.sql.gz', gzencode("SET FOREIGN_KEY_CHECKS=1;\n"));
 
+    // Not set up: neutral, nothing tried - not a failed restore.
+    expect(Artisan::call('backup:restore-check'))->toBe(0)
+        ->and(BackupRestoreCheck::last())->toMatchArray(['status' => BackupRestoreCheck::NOT_CONFIGURED, 'detail' => 'no scratch database to restore into (backups.restore_connection)']);
+
+    // Named, but not in config/database.php, or without a database name: still not set up.
+    config(['y-site-kit.backups.restore_connection' => 'nowhere']);
+    expect(Artisan::call('backup:restore-check'))->toBe(0)
+        ->and(BackupRestoreCheck::last()['status'])->toBe(BackupRestoreCheck::NOT_CONFIGURED);
+    config(['y-site-kit.backups.restore_connection' => 'scratch', 'database.connections.scratch' => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => null]]);
+    expect(Artisan::call('backup:restore-check'))->toBe(0)
+        ->and(BackupRestoreCheck::last()['status'])->toBe(BackupRestoreCheck::NOT_CONFIGURED);
+
+    // Set up but not answering: a real failure.
+    config(['database.connections.scratch.database' => 'scratch_db', 'database.connections.scratch.username' => 'x', 'database.connections.scratch.password' => 'x']);
     expect(Artisan::call('backup:restore-check'))->toBe(1)
-        ->and(BackupRestoreCheck::last()['detail'])->toBe('no scratch database to restore into (backups.restore_connection)');
+        ->and(BackupRestoreCheck::last()['status'])->toBe('error');
 
     config(['y-site-kit.modules' => []]);
     expect(Artisan::call('backup:restore-check'))->toBe(1);

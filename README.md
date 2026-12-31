@@ -31,7 +31,7 @@
 - PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade), on with the `pay-by-square` module
 - Mail DNS check (SPF, DKIM, DMARC of the sender's domain, in the site check)
 - Search statistics (top queries, queries finding nothing, no user data)
-- Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one)
+- Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one; "not set up" without a scratch database, not a failure)
 - AVIF image copies beside the WebP variants (opt-in, only where GD / Imagick writes AVIF), <picture> sources per format
 - Signed-in devices (the user's database sessions with browser, system, country, last activity) and "sign out everywhere else"
 - Weekly summary e-mail for the client's admins (the site's sections and the kit's: visits, searches - nothing from Systém), with a preview
