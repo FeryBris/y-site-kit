@@ -132,6 +132,9 @@ class YSiteKitServiceProvider extends ServiceProvider
                 : $path);
         }
 
+        // Structured data: @jsonLd($node, ...) prints each node's <script type="application/ld+json">.
+        $this->callAfterResolving('blade.compiler', fn ($blade) => $blade->directive('jsonLd', fn (string $expression) => "<?php echo \\YSiteKit\\StructuredData\\JsonLd::script({$expression}); ?>"));
+
         // The weekly-summary module: Monday morning (weekly_summary.day / time; schedule false = the site schedules it).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             if (Modules::enabled(Modules::WEEKLY_SUMMARY) && config('y-site-kit.weekly_summary.schedule', true)) {

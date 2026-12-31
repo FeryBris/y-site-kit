@@ -353,6 +353,11 @@ return [
         'size' => 200,
     ],
 
+    // Structured data (YSiteKit\StructuredData: Event, SportsEvent, FaqPage,
+    // Product / Offer, Organization, BreadcrumbList; JsonLd::script(), the
+    // @jsonLd Blade directive) - nothing to switch on or set, a site builds
+    // the nodes where it shows the page.
+
     'mail_dns' => [
         // The domain checked (null = the sender's, mail.from.address).
         'domain' => env('MAIL_DNS_DOMAIN'),
