@@ -62,6 +62,7 @@ beforeEach(function () {
         }
         $table->foreignId('user_id')->nullable();
         $table->text('url')->nullable();
+        $table->text('referrer')->nullable();
         $table->boolean('is_suspicious')->default(false);
         $table->timestamps();
     });
@@ -217,6 +218,10 @@ it('builds the kit\'s sections: visits against the week before and the top pages
     SearchStats::store('stan', 0, '2026-12-29');
     SearchStats::store('stan', 0, '2026-12-30');
     SearchStats::store('cena', 4, '2026-12-31');
+    // Where they came from: other websites only - not the site's own links (app.url, its subdomains).
+    $referrers = ['https://www.google.com/search?q=karavan', 'https://google.com/', 'http://localhost/clanky', 'https://m.facebook.com/'];
+    PageView::query()->whereBetween('created_at', ['2026-12-28', '2027-01-04'])->orderBy('id')->get()
+        ->each(fn (PageView $view, int $i) => $view->forceFill(['referrer' => $referrers[$i]])->save());
 
     $sections = collect(WeeklySummary::sections(SummaryPeriod::lastWeek(), $this->admin))->keyBy('title');
 
@@ -225,6 +230,7 @@ it('builds the kit\'s sections: visits against the week before and the top pages
         'Návštevníci: 4',
         '/prenajom - 3',
         '/ - 1',
+        'Prišli z webov: google.com (2), m.facebook.com (1)',
     ])
         ->and($sections)->not->toHaveKey('Chyby')
         ->and($sections['Vyhľadávanie na webe']->lines)->toBe(['Hľadaní: 3', 'Najčastejšie: "stan" (2), "cena" (1)', 'Nič nenašli: "stan" (2)']);

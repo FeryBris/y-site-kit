@@ -29,6 +29,7 @@ return [
         'visits' => 'Návštevy: :count:change',
         'visitors' => 'Návštevníci: :count',
         'page' => ':path - :count',
+        'sources' => 'Prišli z webov: :sources',
     ],
     'search' => [
         'title' => 'Vyhľadávanie na webe',

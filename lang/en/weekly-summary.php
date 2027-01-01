@@ -29,6 +29,7 @@ return [
         'visits' => 'Visits: :count:change',
         'visitors' => 'Visitors: :count',
         'page' => ':path - :count',
+        'sources' => 'Came from: :sources',
     ],
     'search' => [
         'title' => 'Search on the site',
