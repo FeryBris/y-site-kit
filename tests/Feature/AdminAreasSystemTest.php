@@ -113,7 +113,7 @@ it('names the resource each area\'s controller renders', function () {
         ->and(AdminAreas::resourceOf(ErrorsController::class))->toBe('admin.errors')
         ->and(AdminAreas::resourceOf(MaintenanceController::class))->toBe('admin.maintenance')
         ->and(collect(AdminAreas::CONTROLLERS)->map(fn (string $class) => AdminAreas::resourceOf($class))->all())
-        ->toBe(['admin.weak-passwords', 'admin.threat-patterns', 'admin.sent-emails', 'admin.errors', 'admin.scheduler', 'admin.maintenance'])
+        ->toBe(['admin.weak-passwords', 'admin.threat-patterns', 'admin.sent-emails', 'admin.errors', 'admin.scheduler', 'admin.maintenance', 'admin.redirects', 'admin.logs', 'admin.test-plan'])
         ->and(AdminAreas::resourceOf(SiteTexts::class))->toBeNull()
         ->and(AdminAreas::resourceOf(null))->toBeNull();
 });

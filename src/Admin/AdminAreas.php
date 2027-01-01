@@ -5,10 +5,13 @@ namespace YSiteKit\Admin;
 use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use YSiteKit\Errors\ErrorsController;
+use YSiteKit\Logs\LogsController;
 use YSiteKit\Mail\SentEmailsController;
 use YSiteKit\Maintenance\MaintenanceController;
 use YSiteKit\Passwords\WeakPasswordsController;
+use YSiteKit\Redirects\UrlRedirectsController;
 use YSiteKit\Scheduler\SchedulerController;
+use YSiteKit\TestPlan\TestPlanController;
 use YSiteKit\Threats\SuspiciousPatternsController;
 
 /**
@@ -23,6 +26,9 @@ use YSiteKit\Threats\SuspiciousPatternsController;
  *     Route::ySiteKitArea('errors');           // Systém > Chyby: admin.errors.*
  *     Route::ySiteKitArea('scheduler');        // Systém > Plánovač a fronta: admin.scheduler.*
  *     Route::ySiteKitArea('maintenance');      // Systém > Údržba: admin.maintenance.*
+ *     Route::ySiteKitArea('redirects');        // Systém > Presmerovania: admin.redirects.*
+ *     Route::ySiteKitArea('logs');             // Systém > Záznamy: admin.logs.*
+ *     Route::ySiteKitArea('test-plan');        // Testovací plán: admin.test-plan.*
  */
 final class AdminAreas
 {
@@ -38,7 +44,16 @@ final class AdminAreas
 
     public const MAINTENANCE = 'maintenance';
 
-    public const AREAS = [self::WEAK_PASSWORDS, self::THREAT_PATTERNS, self::SENT_EMAILS, self::ERRORS, self::SCHEDULER, self::MAINTENANCE];
+    public const REDIRECTS = 'redirects';
+
+    public const LOGS = 'logs';
+
+    public const TEST_PLAN = 'test-plan';
+
+    public const AREAS = [
+        self::WEAK_PASSWORDS, self::THREAT_PATTERNS, self::SENT_EMAILS, self::ERRORS, self::SCHEDULER, self::MAINTENANCE,
+        self::REDIRECTS, self::LOGS, self::TEST_PLAN,
+    ];
 
     /** The areas' controllers, each naming the resource it renders (RESOURCE). */
     public const CONTROLLERS = [
@@ -48,6 +63,9 @@ final class AdminAreas
         ErrorsController::class,
         SchedulerController::class,
         MaintenanceController::class,
+        UrlRedirectsController::class,
+        LogsController::class,
+        TestPlanController::class,
     ];
 
     /**
@@ -93,6 +111,21 @@ final class AdminAreas
                 Route::get('/', 'index')->name('index');
                 Route::post('/{action}', 'run')->name('run')->where('action', '[a-z0-9-]+'); // an unknown one: 404 (commands())
                 Route::get('/backups/{file}', 'downloadBackup')->name('backup')->where('file', '[\w.-]+');
+            }),
+            self::REDIRECTS => Route::prefix('redirects')->name('redirects.')->controller(UrlRedirectsController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::put('/{urlRedirect}', 'update')->name('update');
+                Route::delete('/{urlRedirect}', 'destroy')->name('destroy');
+            }),
+            self::LOGS => Route::prefix('logs')->name('logs.')->controller(LogsController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{file}/download', 'download')->name('download')->where('file', '[\w.-]+\.log');
+            }),
+            self::TEST_PLAN => Route::prefix('test-plan')->name('test-plan.')->controller(TestPlanController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::put('/{case}', 'update')->name('update');
+                Route::delete('/', 'reset')->name('reset');
             }),
             default => throw new InvalidArgumentException("y-site-kit has no admin area [{$area}]."),
         };

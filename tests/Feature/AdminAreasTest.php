@@ -66,7 +66,7 @@ it('adds the weak passwords routes inside the site\'s group', function () {
 });
 
 it('has the areas it lists', function () {
-    expect(AdminAreas::AREAS)->toBe(['weak-passwords', 'threat-patterns', 'sent-emails', 'errors', 'scheduler', 'maintenance']);
+    expect(AdminAreas::AREAS)->toBe(['weak-passwords', 'threat-patterns', 'sent-emails', 'errors', 'scheduler', 'maintenance', 'redirects', 'logs', 'test-plan']);
 });
 
 it('refuses an area it doesn\'t have', function () {
