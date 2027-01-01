@@ -82,6 +82,18 @@ return [
         'model' => null,
     ],
 
+    'threats' => [
+        // Systém > Hrozby's records: the site's model (extends
+        // YSiteKit\Threats\SuspiciousPattern; default App\Models\SuspiciousPattern when it exists).
+        'model' => null,
+    ],
+
+    'sent_emails' => [
+        // Systém > Odoslané e-maily names each e-mail by its class basename from
+        // these translation lists (later ones win); null: sent-emails.types, then site.sent_emails.
+        'types' => null,
+    ],
+
     'media' => [
         // The site's model (extends YSiteKit\Media\MediaFile; default
         // App\Models\MediaFile when it exists).
