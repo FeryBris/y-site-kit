@@ -6,6 +6,7 @@ use YSiteKit\Calendar\CalendarEvent;
 use YSiteKit\Calendar\CalendarFeedController;
 use YSiteKit\Calendar\CalendarFeeds;
 use YSiteKit\Calendar\ICalendar;
+use YSiteKit\Calendar\PrivateCalendarFeed;
 use YSiteKit\Tests\Fixtures\TestCalendarFeed;
 
 beforeEach(function () {
@@ -208,4 +209,39 @@ it('tells calendar apps how often to fetch the feed again, or nothing when unset
 
     config(['y-site-kit.calendar.refresh_hours' => null]);
     expect(ICalendar::render('X', $event))->not->toContain('REFRESH-INTERVAL')->not->toContain('X-PUBLISHED-TTL');
+});
+
+it('fetches a feed again as often as that feed asks, or never says so', function () {
+    $event = [new CalendarEvent('a', 'A', CarbonImmutable::parse('2027-07-01 18:00', 'Europe/Bratislava'))];
+
+    expect(ICalendar::render('X', $event, refreshHours: 1))
+        ->toContain("REFRESH-INTERVAL;VALUE=DURATION:PT1H\r\n")
+        ->toContain("X-PUBLISHED-TTL:PT1H\r\n")
+        ->not->toContain('PT6H');
+
+    expect(ICalendar::render('X', $event, refreshHours: 0))->not->toContain('REFRESH-INTERVAL')->not->toContain('X-PUBLISHED-TTL');
+});
+
+it('serves a private feed only for its secret token, never cached or indexed', function () {
+    $rendered = 0;
+    $ics = function () use (&$rendered) {
+        $rendered++;
+
+        return ICalendar::render('Rezervácie', [new CalendarEvent('reservation-1', 'Prenájom', CarbonImmutable::parse('2027-07-01'), allDay: true)], refreshHours: 1);
+    };
+    Route::get('/private/{token}.ics', fn (string $token) => PrivateCalendarFeed::response('s3cret-token', $token, 'rezervacie.ics', $ics));
+    Route::get('/unset/{token}.ics', fn (string $token) => PrivateCalendarFeed::response(null, $token, 'rezervacie.ics', $ics));
+
+    $response = $this->get('/private/s3cret-token.ics')->assertOk();
+    expect($response->headers->get('Content-Type'))->toBe('text/calendar; charset=utf-8')
+        ->and($response->headers->get('Content-Disposition'))->toBe('inline; filename="rezervacie.ics"')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store')->toContain('private')
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+    assertValidIcs($response->getContent());
+
+    $this->get('/private/wrong.ics')->assertNotFound();
+    $this->get('/unset/s3cret-token.ics')->assertNotFound();
+    expect($rendered)->toBe(1)
+        ->and(PrivateCalendarFeed::allows('', ''))->toBeFalse()
+        ->and(PrivateCalendarFeed::allows('abc', 'abc'))->toBeTrue();
 });

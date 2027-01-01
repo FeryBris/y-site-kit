@@ -16,8 +16,11 @@ final class ICalendar
     /** The zones whose VTIMEZONE is written: central Europe's CET / CEST. */
     private const CENTRAL_EUROPE = ['Europe/Bratislava', 'Europe/Prague', 'Europe/Vienna', 'Europe/Budapest', 'Europe/Warsaw', 'Europe/Berlin'];
 
-    /** @param  iterable<CalendarEvent>  $events */
-    public static function render(string $title, iterable $events, ?CarbonImmutable $now = null): string
+    /**
+     * @param  iterable<CalendarEvent>  $events
+     * @param  int|null  $refreshHours  how often calendar apps fetch it again; null: `calendar.refresh_hours`, 0: not written
+     */
+    public static function render(string $title, iterable $events, ?CarbonImmutable $now = null, ?int $refreshHours = null): string
     {
         $now ??= CarbonImmutable::now();
         $zone = self::timezone();
@@ -32,7 +35,7 @@ final class ICalendar
             'X-WR-CALNAME:'.self::text($title),
         ];
         // How often calendar apps fetch the feed again (RFC 7986, and Outlook's / Google's older name).
-        $hours = config('y-site-kit.calendar.refresh_hours');
+        $hours = $refreshHours ?? config('y-site-kit.calendar.refresh_hours');
         if (is_numeric($hours) && (int) $hours > 0) {
             $lines[] = 'REFRESH-INTERVAL;VALUE=DURATION:PT'.(int) $hours.'H';
             $lines[] = 'X-PUBLISHED-TTL:PT'.(int) $hours.'H';
