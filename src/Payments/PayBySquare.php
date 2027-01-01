@@ -8,6 +8,7 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use YSiteKit\Modules;
@@ -23,6 +24,7 @@ use YSiteKit\Modules;
  *     $qr->payload();  // the QR's text
  *     $qr->svg(180);   // an <svg> string (a PDF, a page); {{ $qr }} in Blade prints it
  *     $qr->png(300);   // PNG bytes (e-mails: many mail apps don't show SVG)
+ *     PayBySquare::addToMail($message, $qr);  // the QR code at the end of an e-mail
  *
  * Diacritics are taken off the texts (banking apps mangle them), as the
  * reference implementation does. The beneficiary's name is required by
@@ -127,7 +129,22 @@ final class PayBySquare implements Htmlable
             : 'data:image/svg+xml;base64,'.base64_encode($this->svg($size));
     }
 
-    /** {{ $qr }} in Blade: the inline SVG. */
+    /**
+     * An e-mail with the QR code at its end, when there is one: the PNG as
+     * the view's `payBySquare`, which the site's mail template prints with
+     * the kit's mail component inside an isset($payBySquare) -
+     * <x-mail::pay-by-square :png="$payBySquare" :message="$message ?? null" />
+     * (embedded: mail apps block data: images; `caption` adds a line under it).
+     */
+    public static function addToMail(MailMessage $message, ?self $qr, int $size = 360): MailMessage
+    {
+        if ($qr) {
+            $message->viewData['payBySquare'] = $qr->png($size);
+        }
+
+        return $message;
+    }
+
     /** {{ $qr }} in Blade: the SVG, or nothing while the module is off. */
     public function toHtml(): string
     {

@@ -28,7 +28,7 @@
 - UI texts engine (page texts, images, files and icons by context, their tagged cache, lang file overrides, the ui-texts:* commands)
 - Calendar feeds (iCal, RFC 5545) of the site's events at /calendar/{feed}.ics
 - Core Web Vitals from real visits (LCP, CLS, INP sampled, p75 per page and day, no visitor data)
-- PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade), on with the `pay-by-square` module
+- PAY by square payment QR codes (the bysquare payload, pure PHP; SVG, PNG, Blade), on with the `pay-by-square` module, and the QR code at the end of an e-mail (`PayBySquare::addToMail()`, the `<x-mail::pay-by-square>` component)
 - Mail DNS check (SPF, DKIM, DMARC of the sender's domain, in the site check)
 - Search statistics (top queries, queries finding nothing, no user data)
 - Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one; "not set up" without a scratch database, not a failure)

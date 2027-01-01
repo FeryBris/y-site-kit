@@ -84,6 +84,10 @@ class YSiteKitServiceProvider extends ServiceProvider
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
         ));
 
+        // The kit's mail components (<x-mail::pay-by-square>), after the site's own (resources/views/vendor/mail).
+        $config = $this->app->make('config');
+        $config->set('mail.markdown.paths', array_values(array_unique([...(array) $config->get('mail.markdown.paths', []), __DIR__.'/../resources/views/mail-components'])));
+
         // The ui-texts module: lang.{group} UI texts over the lang files
         // (the loader passes the files through while the module is off).
         $this->app->extend('translation.loader', fn ($loader) => new DbTranslationLoader($loader));

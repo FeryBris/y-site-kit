@@ -1,7 +1,10 @@
 <?php
 
+use Illuminate\Mail\Markdown;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\View;
 use YSiteKit\Payments\LzmaEncoder;
 use YSiteKit\Payments\PayBySquare;
 use YSiteKit\Tests\Fixtures\LzmaDecoder;
@@ -130,4 +133,32 @@ it('is a switch: off by default, Blade prints nothing then; on with the pay-by-s
 
     expect(PayBySquare::enabled())->toBeTrue()
         ->and(Blade::render('<div>{{ $qr }}</div>', ['qr' => $qr]))->toStartWith('<div><svg');
+});
+
+it('puts the QR code at the end of an e-mail, with the site\'s caption, and nothing without one', function () {
+    config(['y-site-kit.modules' => ['pay-by-square']]);
+    View::addLocation(__DIR__.'/../Fixtures/views');
+    $qr = new PayBySquare(iban: 'SK9611000000002918599669', amount: 25.3, variableSymbol: '2026001', beneficiary: 'John Doe');
+
+    $message = PayBySquare::addToMail((new MailMessage)->markdown('pay-by-square-mail'), $qr);
+    expect($message->viewData['payBySquare'])->toStartWith("\x89PNG");
+
+    $html = (string) $message->render();
+    expect($html)->toContain('<img src="data:image/png;base64,'.base64_encode($message->viewData['payBySquare']).'" width="180" height="180" alt="PAY by square"')
+        ->not->toContain('margin-top: 8px;">');
+
+    $message->viewData['caption'] = 'Naskenujte v banke';
+    expect((string) $message->render())->toMatch('~<p style="[^"]*margin-top: 8px;">Naskenujte v banke</p>~')
+        ->and((string) app(Markdown::class)->renderText('pay-by-square-mail', $message->data()))->not->toContain('PAY by square');
+
+    $none = PayBySquare::addToMail((new MailMessage)->markdown('pay-by-square-mail'), null);
+    expect($none->viewData)->not->toHaveKey('payBySquare')
+        ->and((string) $none->render())->not->toContain('PAY by square');
+});
+
+it('keeps the site\'s mail components first, the kit\'s after them', function () {
+    $paths = config('mail.markdown.paths');
+
+    expect($paths[0])->toBe(resource_path('views/vendor/mail'))
+        ->and(end($paths))->toEndWith('resources/views/mail-components');
 });
