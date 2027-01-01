@@ -110,16 +110,58 @@ class SchedulerController
 
     public function retry(string $uuid): RedirectResponse
     {
+        $job = app('queue.failer')->find($uuid);
+
+        if ($job && ($missing = self::missingClass($job->payload))) {
+            return $this->done('warning', 'scheduler.retry_missing_class', ['class' => $missing]);
+        }
+
         Artisan::call('queue:retry', ['id' => [$uuid]]);
 
         return $this->done('success', 'scheduler.retried');
     }
 
+    /** Every failed job that can still run; one whose code is gone stays, for Zmazať. */
     public function retryAll(): RedirectResponse
     {
-        Artisan::call('queue:retry', ['id' => ['all']]);
+        $ids = [];
+        $skipped = 0;
 
-        return $this->done('success', 'scheduler.retried_all');
+        foreach (app('queue.failer')->all() as $job) {
+            self::missingClass($job->payload) ? $skipped++ : $ids[] = $job->uuid ?? $job->id;
+        }
+
+        if ($ids) {
+            Artisan::call('queue:retry', ['id' => $ids]);
+        }
+
+        return $skipped
+            ? $this->done('warning', 'scheduler.retried_some', ['count' => $skipped])
+            : $this->done('success', 'scheduler.retried_all');
+    }
+
+    /**
+     * A class the failed job's saved command needs but the code no longer has
+     * (a removed notification, job or event) - queue:retry would unserialize it
+     * into an incomplete object and stop with an Error. Null when all exist.
+     */
+    public static function missingClass(string $payload): ?string
+    {
+        $command = json_decode($payload, true)['data']['command'] ?? null;
+
+        if (! is_string($command)) {
+            return null;
+        }
+
+        preg_match_all('/(?:^|[;{}])O:\d+:"([^"]+)"/', $command, $matches);
+
+        foreach (array_unique($matches[1]) as $class) {
+            if (! class_exists($class) && ! interface_exists($class) && ! enum_exists($class)) {
+                return $class;
+            }
+        }
+
+        return null;
     }
 
     public function destroyFailed(string $uuid): RedirectResponse
@@ -144,9 +186,10 @@ class SchedulerController
         return $deleted ? $this->done('success', 'scheduler.job_deleted') : $this->done('warning', 'scheduler.job_gone');
     }
 
-    private function done(string $type, string $text): RedirectResponse
+    /** @param  array<string, mixed>  $replace */
+    private function done(string $type, string $text, array $replace = []): RedirectResponse
     {
-        AdminAreas::pages()->notify($type, SiteTexts::get($text));
+        AdminAreas::pages()->notify($type, SiteTexts::get($text, $replace));
 
         return back();
     }

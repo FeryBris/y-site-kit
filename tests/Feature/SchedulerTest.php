@@ -77,3 +77,15 @@ it('reports nothing without the errors module', function () {
 
     expect(Cache::has('scheduler-heartbeat:checked'))->toBeFalse();
 });
+
+it('finds a class a failed job needs but the code no longer has', function () {
+    $gone = 'App\\Notifications\\MonthlyVisitsReportMail';
+    $command = 'O:48:"Illuminate\\Notifications\\SendQueuedNotifications":1:{s:12:"notification";O:'.strlen($gone).':"'.$gone.'":0:{}}';
+    $payload = fn (string $command) => json_encode(['data' => ['commandName' => 'x', 'command' => $command]]);
+
+    expect(\YSiteKit\Scheduler\SchedulerController::missingClass($payload($command)))->toBe($gone)
+        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass($payload('O:48:"Illuminate\\Notifications\\SendQueuedNotifications":0:{}')))->toBeNull()
+        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass('{"data":{}}'))->toBeNull()
+        // A class name inside a string value is text, not an object.
+        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass($payload('s:20:"O:3:"Foo":0:{} text";')))->toBeNull();
+});
