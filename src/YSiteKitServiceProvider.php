@@ -22,9 +22,12 @@ use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use YSiteKit\Access\SyncAccess;
+use YSiteKit\Admin\AdminAreas;
+use YSiteKit\Admin\AdminPages;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Backups\BackupDatabase;
 use YSiteKit\Backups\RestoreCheckBackup;
@@ -84,6 +87,11 @@ class YSiteKitServiceProvider extends ServiceProvider
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
         ));
 
+        // The kit's admin areas render through the site's pages (Admin\AdminPages).
+        $this->app->bind(AdminPages::class, fn ($app) => $app->make(
+            config('y-site-kit.admin_pages') ?: 'App\\Http\\Inertia\\KitAdminPages'
+        ));
+
         // The kit's mail components (<x-mail::pay-by-square>), after the site's own (resources/views/vendor/mail).
         $config = $this->app->make('config');
         $config->set('mail.markdown.paths', array_values(array_unique([...(array) $config->get('mail.markdown.paths', []), __DIR__.'/../resources/views/mail-components'])));
@@ -102,6 +110,9 @@ class YSiteKitServiceProvider extends ServiceProvider
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'y-site-kit');
+
+        // A kit admin area's routes inside the site's admin group: Route::ySiteKitArea('weak-passwords') (Admin\AdminAreas).
+        Route::macro('ySiteKitArea', fn (string $area) => AdminAreas::routes($area));
 
         // A route only while its feature is on: ->middleware('feature:bulk_actions') (Features\RequireFeature).
         $this->callAfterResolving('router', fn (Router $router) => $router->aliasMiddleware('feature', RequireFeature::class));

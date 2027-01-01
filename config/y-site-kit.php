@@ -71,6 +71,17 @@ return [
         'optional' => [],
     ],
 
+    // The kit's admin areas (Admin\AdminAreas: Route::ySiteKitArea('weak-passwords')
+    // in the site's admin group) render through the site's pages: a class
+    // implementing Admin\AdminPages (default App\Http\Inertia\KitAdminPages).
+    'admin_pages' => null,
+
+    'weak_passwords' => [
+        // Systém > Slabé heslá's records: the site's model (extends
+        // YSiteKit\Passwords\WeakPassword; default App\Models\WeakPassword when it exists).
+        'model' => null,
+    ],
+
     'media' => [
         // The site's model (extends YSiteKit\Media\MediaFile; default
         // App\Models\MediaFile when it exists).
