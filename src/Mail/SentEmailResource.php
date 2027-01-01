@@ -16,7 +16,7 @@ class SentEmailResource extends JsonResource
 
         return [
             'id' => $log->id,
-            'sentAt' => $log->sent_at->format('j. n. Y H:i'),
+            'sentAt' => $log->sent_at->format(SentEmailsController::dateFormat()),
             'to' => $log->to,
             'subject' => $log->subject,
             'type' => SentEmailsController::label($log->notification_class),

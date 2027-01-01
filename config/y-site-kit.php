@@ -92,6 +92,8 @@ return [
         // Systém > Odoslané e-maily names each e-mail by its class basename from
         // these translation lists (later ones win); null: sent-emails.types, then site.sent_emails.
         'types' => null,
+        // How the page shows send times (PHP date format), e.g. 'Y-m-d H:i' for an English admin.
+        'date_format' => 'j. n. Y H:i',
     ],
 
     'media' => [

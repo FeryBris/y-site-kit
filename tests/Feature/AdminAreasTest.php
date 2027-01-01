@@ -316,3 +316,12 @@ it('shows the e-mails waiting in the queue and the failed ones, but not other jo
         ->assertJsonCount(1, 'props.failed')
         ->assertJsonPath('props.failed.0.error', 'Swift_TransportException: Connection refused');
 });
+
+it('shows sent-e-mail times in the configured date format', function () {
+    adminAreasSentEmails();
+    config(['y-site-kit.sent_emails.date_format' => 'Y-m-d H:i']);
+    DB::table('jobs')->insert(['queue' => 'default', 'payload' => json_encode(['displayName' => AdminAreasTestEmail::class]), 'attempts' => 0, 'available_at' => time(), 'created_at' => now()->setDate(2026, 12, 31)->setTime(9, 5)->getTimestamp()]);
+
+    $this->get(route('admin.sent-emails.index'))
+        ->assertJsonPath('props.waiting.0.since', '2026-12-31 09:05');
+});

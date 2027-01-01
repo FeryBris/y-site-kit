@@ -90,6 +90,14 @@ class SentEmailsController
             ->all();
     }
 
+    /** The page's date format (y-site-kit.sent_emails.date_format). */
+    public static function dateFormat(): string
+    {
+        $format = config('y-site-kit.sent_emails.date_format');
+
+        return is_string($format) && $format !== '' ? $format : 'j. n. Y H:i';
+    }
+
     /**
      * @param  Collection<int, array{class: string, since: Carbon, error: ?string}>  $jobs
      * @return list<array{type: string, since: string, error: ?string}>
@@ -98,7 +106,7 @@ class SentEmailsController
     {
         return $jobs->map(fn (array $job) => [
             'type' => self::label($job['class']),
-            'since' => $job['since']->format('j. n. Y H:i'),
+            'since' => $job['since']->format(self::dateFormat()),
             'error' => $job['error'],
         ])->values()->all();
     }

@@ -39,4 +39,4 @@
 - Restoring an older version from the audit log (allowed models and columns, validated, recorded as a new change)
 - Structured data (JSON-LD): Event, SportsEvent, FAQPage, Product / Offer for a rental, Organization, BreadcrumbList, with what Google requires and a safely escaped script
 - Feature switches: the superadmin turns the site's runtime-optional features on or off (a table, config/features.php as the default, cached, audited); modules, routes (`feature:` middleware) and the test plan follow them
-- Admin areas with the kit's backend - controller, requests, routes (`Route::ySiteKitArea()` inside the site's admin group) - shown as the site's own pages (`Admin\AdminPages`, the Vue page stays the site's): Systém › Slabé heslá (`weak-passwords`), Hrozby (`threat-patterns`), Odoslané e-maily (`sent-emails`)
+- Admin areas with the kit's backend - controller, requests, routes (`Route::ySiteKitArea()` inside the site's admin group) - shown as the site's own pages (`Admin\AdminPages`, the Vue page stays the site's): Systém › Slabé heslá (`weak-passwords`), Hrozby (`threat-patterns`), Odoslané e-maily (`sent-emails`, times in `sent_emails.date_format`)
