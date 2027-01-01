@@ -4,6 +4,7 @@ namespace YSiteKit\Features;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,5 +24,18 @@ final class RequireFeature
         }
 
         return $next($request);
+    }
+
+    /** Whether a route's features are on - for the links a page offers (a route left out while its feature is off). */
+    public static function allows(Route $route): bool
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (is_string($middleware) && str_starts_with($middleware, 'feature:')
+                && ! Features::on(explode(',', substr($middleware, strlen('feature:')))[0])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

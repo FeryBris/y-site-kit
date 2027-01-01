@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Features\Features;
 use YSiteKit\Features\FeatureStore;
+use YSiteKit\Features\RequireFeature;
 use YSiteKit\Features\FeatureSwitch;
 use YSiteKit\Modules;
 use YSiteKit\SiteFeatures;
@@ -132,6 +133,17 @@ it('answers 404 on a route whose feature is off, or an empty 204 for a collector
 
     $this->get('/bulk')->assertOk()->assertSee('ok');
     $this->post('/beacon')->assertOk();
+});
+
+it('tells whether a route\'s features are on, for the links a page offers', function () {
+    $bulk = Route::post('/bulk', fn () => 'ok')->middleware(['web', 'feature:bulk_actions']);
+    $plain = Route::get('/plain', fn () => 'ok')->middleware('web');
+
+    expect(RequireFeature::allows($bulk))->toBeFalse()->and(RequireFeature::allows($plain))->toBeTrue();
+
+    Features::set('bulk_actions', true);
+
+    expect(RequireFeature::allows($bulk))->toBeTrue();
 });
 
 it('hides a test plan section or case while its feature is off', function () {
