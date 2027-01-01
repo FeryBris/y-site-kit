@@ -101,7 +101,7 @@ final class Sessions
             : 0;
 
         if ($user instanceof Model) {
-            AuditLog::record('logged-out-other-devices', $user, AuditLog::nameOf($user), ['sessions' => $ended]);
+            AuditLog::record('logged-out-other-devices', $user, AuditLog::nameOf($user), ['sessions' => ['new' => $ended]]);
         }
 
         return $ended;

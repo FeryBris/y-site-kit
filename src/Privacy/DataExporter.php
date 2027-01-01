@@ -124,8 +124,9 @@ final class DataExporter
 
         if ($user) {
             AuditLog::record('data-exported', $user, AuditLog::nameOf($user), [
-                ...array_map(fn (array $rows) => count($rows), $data),
-                'files' => $files,
+                // Old/new pairs, as every audit change: the log's page shows them.
+                ...array_map(fn (array $rows) => ['new' => count($rows)], $data),
+                'files' => ['new' => $files],
             ]);
         }
 

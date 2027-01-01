@@ -93,7 +93,7 @@ it('signs out everywhere else after the password: other rows gone, password reha
         ->and($user->remember_token)->not->toBe('old-token')->toHaveLength(60)
         ->and(AuditLog::query()->where('action', 'logged-out-other-devices')->first())
         ->subject_id->toBe($user->id)
-        ->changes->toBe(['sessions' => 3]);
+        ->changes->toBe(['sessions' => ['new' => 3]]);
 });
 
 it('refuses a wrong password and limits the tries', function () {

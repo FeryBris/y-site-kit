@@ -118,7 +118,7 @@ it('builds a ZIP of JSON files and the listed files, and audits it', function ()
         ->and($entries['account.json'])->not->toContain('SECRET')
         ->and(AuditLog::query()->where('action', 'data-exported')->first())
         ->subject_id->toBe($this->user->id)
-        ->changes->toMatchArray(['bookings' => 2, 'files' => 1]);
+        ->changes->toMatchArray(['bookings' => ['new' => 2], 'files' => ['new' => 1]]);
 });
 
 it('lets the person ask from Profil and download through the signed link', function () {
