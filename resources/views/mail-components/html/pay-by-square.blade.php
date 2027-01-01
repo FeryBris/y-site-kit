@@ -9,9 +9,9 @@
 <tr>
 <td align="center">
 <img src="{{ $message ? $message->embedData($png, 'pay-by-square.png', 'image/png') : 'data:image/png;base64,'.base64_encode($png) }}" width="180" height="180" alt="PAY by square" style="display: block; width: 180px; height: 180px;">
-</td>
-</tr>
-</table>
 @if (filled($caption))
 <p style="margin-top: 8px;">{{ $caption }}</p>
 @endif
+</td>
+</tr>
+</table>
