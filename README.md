@@ -34,7 +34,8 @@
 - Backup restore check (the newest backup restored into a scratch database, row counts compared with the live one; "not set up" without a scratch database, not a failure)
 - AVIF image copies beside the WebP variants (opt-in, only where GD / Imagick writes AVIF), <picture> sources per format
 - Signed-in devices (the user's database sessions with browser, system, country, last activity) and "sign out everywhere else"
-- Weekly summary e-mail for the client's admins (the site's sections and the kit's: visits, searches - nothing from Systém), with a preview
+- Weekly or monthly summary e-mail for the client's admins (the site's sections and the kit's: visits with the top pages and the websites people came from, searches - nothing from Systém), with a preview
 - Personal data export ("download my data"): a ZIP of JSON files and the person's files, a signed temporary link, rate-limited and audited
 - Restoring an older version from the audit log (allowed models and columns, validated, recorded as a new change)
 - Structured data (JSON-LD): Event, SportsEvent, FAQPage, Product / Offer for a rental, Organization, BreadcrumbList, with what Google requires and a safely escaped script
+- Feature switches: the superadmin turns the site's runtime-optional features on or off (a table, config/features.php as the default, cached, audited); modules, routes (`feature:` middleware) and the test plan follow them

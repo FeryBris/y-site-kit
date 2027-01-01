@@ -19,6 +19,7 @@ use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -30,6 +31,8 @@ use YSiteKit\Backups\RestoreCheckBackup;
 use YSiteKit\Backups\VerifyBackup;
 use YSiteKit\Console\GenerateHealthStatusToken;
 use YSiteKit\Errors\RequestContext;
+use YSiteKit\Features\FeatureStore;
+use YSiteKit\Features\RequireFeature;
 use YSiteKit\Health\SiteStatus;
 use YSiteKit\Impersonation\Impersonation;
 use YSiteKit\Impersonation\ImpersonationStarted;
@@ -74,6 +77,9 @@ class YSiteKitServiceProvider extends ServiceProvider
         // The admin-search module's groups - the config's, then those the site adds.
         $this->app->singleton(SearchProviders::class);
 
+        // The feature switches, read once per request or queued job (Features\Features).
+        $this->app->scoped(FeatureStore::class);
+
         $this->app->bind(SiteStatus::class, fn ($app) => $app->make(
             config('services.health_status.class') ?: 'App\\Support\\SystemStatus'
         ));
@@ -92,6 +98,9 @@ class YSiteKitServiceProvider extends ServiceProvider
     {
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'y-site-kit');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'y-site-kit');
+
+        // A route only while its feature is on: ->middleware('feature:bulk_actions') (Features\RequireFeature).
+        $this->callAfterResolving('router', fn (Router $router) => $router->aliasMiddleware('feature', RequireFeature::class));
 
         // The errors module: a request id, the route and the user on every log line (Laravel's Context).
         Event::listen(ResponseReceived::class, fn (ResponseReceived $event) => Modules::enabled(Modules::ERRORS) ? HttpCalls::received($event) : null);

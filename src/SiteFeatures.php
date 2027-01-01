@@ -4,6 +4,7 @@ namespace YSiteKit;
 
 use Illuminate\Support\Facades\Route;
 use Laravel\Reverb\ReverbServiceProvider;
+use YSiteKit\Features\Features;
 
 /**
  * The shared features this project has, as the acronyms the hub knows
@@ -92,11 +93,11 @@ final class SiteFeatures
             }
         }
 
-        // Switched off in config/features.php: the code is there, the feature isn't on.
+        // Switched off (config/features.php, or the superadmin's switch): the code is there, the feature isn't on.
         $switches = (array) config('features', []);
         $features = array_values(array_filter(
             $features,
-            fn (string $key) => ! isset(self::BY_SWITCH[$key]) || ! array_key_exists(self::BY_SWITCH[$key], $switches) || (bool) $switches[self::BY_SWITCH[$key]],
+            fn (string $key) => ! isset(self::BY_SWITCH[$key]) || ! array_key_exists(self::BY_SWITCH[$key], $switches) || Features::on(self::BY_SWITCH[$key]),
         ));
 
         sort($features);

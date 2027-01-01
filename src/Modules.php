@@ -2,7 +2,14 @@
 
 namespace YSiteKit;
 
-/** The kit's modules this site uses (config y-site-kit.modules). */
+use YSiteKit\Features\Features;
+
+/**
+ * The kit's modules this site uses (config y-site-kit.modules). A module
+ * tied to a feature (y-site-kit.module_features: module => features key)
+ * is on only while that feature is (Features::on - the superadmin's switch
+ * for a runtime-optional one), so its routes answer 404 and its tasks skip.
+ */
 final class Modules
 {
     public const SCHEDULER = 'scheduler';
@@ -66,8 +73,17 @@ final class Modules
     // PAY by square QR codes on payments (Payments\PayBySquare::enabled()).
     public const PAY_BY_SQUARE = 'pay-by-square';
 
+    // The superadmin's on / off for the site's runtime-optional features (Features\Features).
+    public const FEATURE_SWITCHES = 'feature-switches';
+
     public static function enabled(string $module): bool
     {
-        return in_array($module, (array) config('y-site-kit.modules', []), true);
+        if (! in_array($module, (array) config('y-site-kit.modules', []), true)) {
+            return false;
+        }
+
+        $feature = config("y-site-kit.module_features.{$module}");
+
+        return ! is_string($feature) || Features::on($feature);
     }
 }

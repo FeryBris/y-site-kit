@@ -7,13 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use YSiteKit\Audit\AuditLog;
+use YSiteKit\Features\Features;
 
 /**
  * The manual test plan: the cases in the site's config/test-plan.php (a list
  * of sections, each with `key`, `title`, `description` and `cases` keyed by a
  * stable case key: `title`, `steps`, `expect`, `emails`, `cleanup`,
  * `warning`) and their outcomes in test_plan_results. Renaming a case key
- * drops its result.
+ * drops its result. A section or a case with `feature` (a config/features.php
+ * key) is left out while that feature is off (Features::on), a section left
+ * without cases too.
  */
 final class TestPlan
 {
@@ -41,13 +44,26 @@ final class TestPlan
                 'cleanup' => $case['cleanup'] ?? null,
                 'updateUrl' => $update ? route('admin.test-plan.update', $key) : null,
             ])->values()->all(),
-        ], (array) config('test-plan', []));
+        ], self::plan());
     }
 
     /** @return list<string> */
     public static function keys(): array
     {
-        return collect((array) config('test-plan', []))->flatMap(fn (array $section) => array_keys($section['cases']))->values()->all();
+        return collect(self::plan())->flatMap(fn (array $section) => array_keys($section['cases']))->values()->all();
+    }
+
+    /** @return list<array<string, mixed>> the config's sections and cases whose feature is on */
+    private static function plan(): array
+    {
+        $shown = fn (array $item) => ! is_string($item['feature'] ?? null) || Features::on($item['feature']);
+
+        return collect((array) config('test-plan', []))
+            ->filter($shown)
+            ->map(fn (array $section) => [...$section, 'cases' => array_filter((array) $section['cases'], $shown)])
+            ->filter(fn (array $section) => $section['cases'] !== [])
+            ->values()
+            ->all();
     }
 
     public static function has(string $case): bool

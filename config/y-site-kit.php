@@ -54,8 +54,22 @@ return [
     //                    sections and the kit's (WeeklySummary\WeeklySummary,
     //                    weekly-summary:send, WeeklySummaryPreviewController);
     // 'data-export' - "download my data": a ZIP of the person's data and files
-    //                 (Privacy\DataExporter, DataExportController, privacy:export).
+    //                 (Privacy\DataExporter, DataExportController, privacy:export);
+    // 'feature-switches' - the superadmin turns the site's runtime-optional
+    //                      features on or off (Features\Features, the
+    //                      feature_switches table, the `feature:` middleware).
     'modules' => [],
+
+    // A module on only while a feature of the site's config/features.php is
+    // (Features::on): module => feature key, e.g. ['web-vitals' => 'web_vitals'].
+    // Its routes then answer 404, its sections and tasks skip.
+    'module_features' => [],
+
+    'feature_switches' => [
+        // The features (config/features.php keys) the superadmin may turn on
+        // or off in the admin; the file's value is the default until then.
+        'optional' => [],
+    ],
 
     'media' => [
         // The site's model (extends YSiteKit\Media\MediaFile; default
