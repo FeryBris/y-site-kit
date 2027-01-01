@@ -4,8 +4,11 @@ namespace YSiteKit\Admin;
 
 use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
+use YSiteKit\Errors\ErrorsController;
 use YSiteKit\Mail\SentEmailsController;
+use YSiteKit\Maintenance\MaintenanceController;
 use YSiteKit\Passwords\WeakPasswordsController;
+use YSiteKit\Scheduler\SchedulerController;
 use YSiteKit\Threats\SuspiciousPatternsController;
 
 /**
@@ -17,6 +20,9 @@ use YSiteKit\Threats\SuspiciousPatternsController;
  *     Route::ySiteKitArea('weak-passwords');   // Systém > Slabé heslá: admin.weak-passwords.*
  *     Route::ySiteKitArea('threat-patterns');  // Systém > Hrozby: /threats, admin.threat-patterns.*
  *     Route::ySiteKitArea('sent-emails');      // Systém > Odoslané e-maily: admin.sent-emails.index
+ *     Route::ySiteKitArea('errors');           // Systém > Chyby: admin.errors.*
+ *     Route::ySiteKitArea('scheduler');        // Systém > Plánovač a fronta: admin.scheduler.*
+ *     Route::ySiteKitArea('maintenance');      // Systém > Údržba: admin.maintenance.*
  */
 final class AdminAreas
 {
@@ -26,7 +32,33 @@ final class AdminAreas
 
     public const SENT_EMAILS = 'sent-emails';
 
-    public const AREAS = [self::WEAK_PASSWORDS, self::THREAT_PATTERNS, self::SENT_EMAILS];
+    public const ERRORS = 'errors';
+
+    public const SCHEDULER = 'scheduler';
+
+    public const MAINTENANCE = 'maintenance';
+
+    public const AREAS = [self::WEAK_PASSWORDS, self::THREAT_PATTERNS, self::SENT_EMAILS, self::ERRORS, self::SCHEDULER, self::MAINTENANCE];
+
+    /** The areas' controllers, each naming the resource it renders (RESOURCE). */
+    public const CONTROLLERS = [
+        WeakPasswordsController::class,
+        SuspiciousPatternsController::class,
+        SentEmailsController::class,
+        ErrorsController::class,
+        SchedulerController::class,
+        MaintenanceController::class,
+    ];
+
+    /**
+     * The resource ("admin.scheduler") a kit area's controller renders, or
+     * null for another class - so a site's page URLs (`urls`) take the
+     * area's dotted routes ("failed.retry-all") as its own controllers'.
+     */
+    public static function resourceOf(?string $controllerClass): ?string
+    {
+        return in_array($controllerClass, self::CONTROLLERS, true) ? constant("{$controllerClass}::RESOURCE") : null;
+    }
 
     public static function routes(string $area): void
     {
@@ -43,6 +75,25 @@ final class AdminAreas
                 Route::delete('/{suspiciousPattern}', 'destroy')->name('destroy');
             }),
             self::SENT_EMAILS => Route::get('sent-emails', [SentEmailsController::class, 'index'])->name('sent-emails.index'),
+            self::ERRORS => Route::name('errors.')->controller(ErrorsController::class)->group(function () {
+                Route::get('errors', 'index')->name('index');
+                Route::post('errors/{errorLog}/resolve', 'resolve')->name('resolve');
+                Route::delete('errors/resolved', 'destroyResolved')->name('destroy-resolved');
+            }),
+            self::SCHEDULER => Route::prefix('scheduler')->name('scheduler.')->controller(SchedulerController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/tasks/{task}/run', 'run')->name('run')->where('task', '[\w:.-]+');
+                Route::delete('/jobs/{id}', 'destroyJob')->name('jobs.destroy')->whereNumber('id');
+                Route::post('/failed/retry', 'retryAll')->name('failed.retry-all');
+                Route::delete('/failed', 'flushFailed')->name('failed.flush');
+                Route::post('/failed/{uuid}/retry', 'retry')->name('failed.retry')->whereUuid('uuid');
+                Route::delete('/failed/{uuid}', 'destroyFailed')->name('failed.destroy')->whereUuid('uuid');
+            }),
+            self::MAINTENANCE => Route::prefix('maintenance')->name('maintenance.')->controller(MaintenanceController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/{action}', 'run')->name('run')->where('action', '[a-z0-9-]+'); // an unknown one: 404 (commands())
+                Route::get('/backups/{file}', 'downloadBackup')->name('backup')->where('file', '[\w.-]+');
+            }),
             default => throw new InvalidArgumentException("y-site-kit has no admin area [{$area}]."),
         };
     }

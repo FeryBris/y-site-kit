@@ -241,6 +241,15 @@ return [
         // Minutes without a cron call before /health fails and (with the
         // errors module and WatchScheduler) it's reported; 0 = not watched.
         'stale_minutes' => (int) env('SCHEDULER_STALE_MINUTES', env('APP_ENV') === 'production' ? 15 : 0),
+        // Systém > Plánovač: the site's own task runs (a YSiteKit\Scheduler\RecordsTaskRuns
+        // class); null: config/site.php > scheduler.runs, else ScheduleCatchUp's.
+        'runs' => null,
+    ],
+
+    'maintenance' => [
+        // Systém > Údržba: the site's own steps and facts (a YSiteKit\Maintenance\MaintenanceActions
+        // class); null: config/site.php > maintenance.actions, else none.
+        'actions' => null,
     ],
 
     // Slow requests and queries (YSiteKit\Performance) - listed on Chyby for
@@ -270,6 +279,9 @@ return [
         // ErrorLog::pruneOld(): resolved errors after this many days, any after this many quiet ones.
         'resolved_days' => 30,
         'quiet_days' => 90,
+        // Systém > Chyby's broken links: the site's checked links (a model with a
+        // broken() scope); null: App\Models\LinkCheck when it exists, else none.
+        'link_model' => null,
     ],
 
     'page_views' => [
