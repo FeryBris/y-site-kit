@@ -31,6 +31,12 @@ final class ICalendar
             'METHOD:PUBLISH',
             'X-WR-CALNAME:'.self::text($title),
         ];
+        // How often calendar apps fetch the feed again (RFC 7986, and Outlook's / Google's older name).
+        $hours = config('y-site-kit.calendar.refresh_hours');
+        if (is_numeric($hours) && (int) $hours > 0) {
+            $lines[] = 'REFRESH-INTERVAL;VALUE=DURATION:PT'.(int) $hours.'H';
+            $lines[] = 'X-PUBLISHED-TTL:PT'.(int) $hours.'H';
+        }
         if ($local) {
             $lines[] = 'X-WR-TIMEZONE:'.$zone;
             array_push($lines, ...self::vtimezone($zone));

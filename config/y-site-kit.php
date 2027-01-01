@@ -338,6 +338,9 @@ return [
         // Times are written in this zone (central Europe's get their
         // VTIMEZONE; any other is written in UTC).
         'timezone' => 'Europe/Bratislava',
+        // How often calendar apps should fetch a feed again, in hours
+        // (REFRESH-INTERVAL / X-PUBLISHED-TTL); null writes neither.
+        'refresh_hours' => 6,
         // How long a feed's .ics is cached (CalendarFeeds::forget() sooner); 0 = not cached.
         'cache_minutes' => 15,
         // The route's name, for CalendarFeeds::url().

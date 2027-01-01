@@ -198,3 +198,14 @@ it('is a 404 for an unknown feed, a class that is no feed, or with the module of
     config(['y-site-kit.modules' => []]);
     $this->get('/calendar/events.ics')->assertNotFound();
 });
+
+it('tells calendar apps how often to fetch the feed again, or nothing when unset', function () {
+    $event = [new CalendarEvent('a', 'A', CarbonImmutable::parse('2027-07-01 18:00', 'Europe/Bratislava'))];
+
+    expect(ICalendar::render('X', $event))
+        ->toContain("REFRESH-INTERVAL;VALUE=DURATION:PT6H\r\n")
+        ->toContain("X-PUBLISHED-TTL:PT6H\r\n");
+
+    config(['y-site-kit.calendar.refresh_hours' => null]);
+    expect(ICalendar::render('X', $event))->not->toContain('REFRESH-INTERVAL')->not->toContain('X-PUBLISHED-TTL');
+});
