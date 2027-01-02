@@ -31,3 +31,11 @@ it('only prints a token with --show', function () {
 
     expect(file_get_contents($this->env.'/.env'))->toBe("APP_NAME=Test\n");
 });
+
+it('fills an empty HEALTH_STATUS_TOKEN= line in place, the other lines in their order', function () {
+    file_put_contents($this->env.'/.env', "CRON_TIME_BUDGET=15\nHEALTH_STATUS_TOKEN=\nMAIL_LOG_RETENTION_MONTHS=12\n");
+
+    $this->artisan('health:token')->assertSuccessful();
+
+    expect(file_get_contents($this->env.'/.env'))->toMatch('/^CRON_TIME_BUDGET=15\nHEALTH_STATUS_TOKEN=[A-Za-z0-9]{64}\nMAIL_LOG_RETENTION_MONTHS=12\n$/');
+});
