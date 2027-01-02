@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Cache;
 use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Health\HealthChecks;
 use YSiteKit\Scheduler\ScheduleCatchUp;
+use YSiteKit\Scheduler\SchedulerController;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 use YSiteKit\Scheduler\SchedulerStoppedException;
 
@@ -84,11 +85,11 @@ it('finds a class a failed job needs but the code no longer has', function () {
     $command = 'O:48:"Illuminate\\Notifications\\SendQueuedNotifications":1:{s:12:"notification";O:'.strlen($gone).':"'.$gone.'":0:{}}';
     $payload = fn (string $command) => json_encode(['data' => ['commandName' => 'x', 'command' => $command]]);
 
-    expect(\YSiteKit\Scheduler\SchedulerController::missingClass($payload($command)))->toBe($gone)
-        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass($payload('O:48:"Illuminate\\Notifications\\SendQueuedNotifications":0:{}')))->toBeNull()
-        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass('{"data":{}}'))->toBeNull()
+    expect(SchedulerController::missingClass($payload($command)))->toBe($gone)
+        ->and(SchedulerController::missingClass($payload('O:48:"Illuminate\\Notifications\\SendQueuedNotifications":0:{}')))->toBeNull()
+        ->and(SchedulerController::missingClass('{"data":{}}'))->toBeNull()
         // A class name inside a string value is text, not an object.
-        ->and(\YSiteKit\Scheduler\SchedulerController::missingClass($payload('s:20:"O:3:"Foo":0:{} text";')))->toBeNull();
+        ->and(SchedulerController::missingClass($payload('s:20:"O:3:"Foo":0:{} text";')))->toBeNull();
 });
 
 it('runs a task at the first run after its time, once', function () {
