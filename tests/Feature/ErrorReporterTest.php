@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -57,6 +58,29 @@ it('mails the recipients once per error per hour', function () {
     Notification::assertSentOnDemandTimes(TestErrorOccurred::class, 1);
     Notification::assertSentOnDemand(TestErrorOccurred::class,
         fn ($n, $channels, AnonymousNotifiable $to) => $to->routes['mail'] === 'owner@example.test');
+});
+
+it('mails the same error again once the hour has passed', function () {
+    $exception = failure();
+    ErrorReporter::record($exception);
+
+    $this->travel(61)->minutes();
+    ErrorReporter::record($exception);
+
+    Notification::assertSentOnDemandTimes(TestErrorOccurred::class, 2);
+});
+
+it('sends the mail after the response, not while the visitor waits', function () {
+    $this->withDefer();
+
+    ErrorReporter::record(failure());
+
+    expect(ErrorLog::count())->toBe(1);
+    Notification::assertNothingSent();
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Notification::assertSentOnDemandTimes(TestErrorOccurred::class, 1);
 });
 
 it('stores without mailing when mail is off or no notification is set', function (array $config) {

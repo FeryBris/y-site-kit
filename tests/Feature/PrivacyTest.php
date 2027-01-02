@@ -110,3 +110,15 @@ it('erases by e-mail alone, without an account', function () {
         ->and(DB::table('bookings')->whereNull('email')->where('name', 'Jana')->count())->toBe(1);
     Notification::assertNothingSent();
 });
+
+it('also erases the log row of its own confirmation e-mail', function () {
+    config(['y-site-kit.modules' => ['mail-log'], 'mail.default' => 'array']);
+
+    DataEraser::erase($this->user, null, DataErasure::REASON_ADMIN, notifyEmail: 'Jana@Example.test');
+
+    expect(DB::table('email_logs')->pluck('to')->all())->toBe(['iny@example.test']);
+});
+
+it('counts nothing when nothing matches', function () {
+    expect(DataEraser::preview(null, 'nobody@example.test'))->toBe(['account' => 0, 'emailLogs' => 0, 'bookings' => 0]);
+});
