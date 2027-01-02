@@ -56,3 +56,19 @@ it('deletes the visits older than page_views.keep_months and keeps the newer one
 
     expect(PageView::pluck('id')->all())->toBe([$new->id]);
 });
+
+it('prunes the kit\'s own PageView when page_views.model is left unset', function () {
+    Schema::create('page_views', function (Blueprint $table) {
+        $table->id();
+        $table->text('url')->nullable();
+        $table->boolean('is_suspicious')->default(false);
+        $table->timestamps();
+    });
+    config(['y-site-kit.modules' => ['page-views'], 'y-site-kit.page_views.model' => null, 'y-site-kit.page_views.keep_months' => 6, 'queue.failed.driver' => null]);
+    PageView::forceCreate(['url' => '/', 'created_at' => now()->subMonths(7)]);
+    $new = PageView::forceCreate(['url' => '/', 'created_at' => now()->subMonths(5)]);
+
+    Artisan::call('y-site-kit:prune');
+
+    expect(PageView::pluck('id')->all())->toBe([$new->id]);
+});

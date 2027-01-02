@@ -173,3 +173,23 @@ it('says the site is down for maintenance, as a warning', function () {
     expect($status['parts']['app']['maintenance'])->toBeTrue()
         ->and(collect($status['checks'])->firstWhere('key', 'maintenance'))->toMatchArray(['status' => 'warning', 'detail' => 'down for maintenance']);
 });
+
+it('counts two visitors behind one shortened address as two, by their visitor key', function () {
+    Schema::create('page_views', function (Blueprint $table) {
+        $table->id();
+        foreach (['page_key', 'ip', 'robot'] as $column) {
+            $table->string($column)->nullable();
+        }
+        // As the kit's short-IP migration adds it (its rollback drops the index).
+        $table->string('visitor', 32)->nullable()->index();
+        $table->text('url')->nullable();
+        $table->boolean('is_suspicious')->default(false);
+        $table->timestamps();
+    });
+    config(['y-site-kit.modules' => ['page-views'], 'y-site-kit.page_views.enabled' => true]);
+    foreach (['aaa', 'bbb', 'aaa'] as $visitor) {
+        PageView::forceCreate(['page_key' => 'web.home', 'ip' => '203.0.113.0', 'visitor' => $visitor, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    expect(siteStatus()->read()['parts']['traffic']['days'][6])->toBe(['date' => today()->toDateString(), 'visitors' => 2, 'views' => 3]);
+});

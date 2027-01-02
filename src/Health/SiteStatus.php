@@ -283,7 +283,8 @@ abstract class SiteStatus
 
     /**
      * Visits for the hub's graph - real visits per day, the last 7 days oldest
-     * first, today still counting; visitors are the distinct IPs. `enabled`
+     * first, today still counting; visitors by PageView::visitorKey() (the visitor key,
+     * so short IPs don't merge people). `enabled`
      * false while LOG_PAGE_VIEWS is off. Not a check.
      */
     protected function trafficPart(): array
@@ -295,7 +296,7 @@ abstract class SiteStatus
         $model = config('y-site-kit.page_views.model') ?: PageView::class;
         $rows = $model::query()->real()
             ->where('created_at', '>=', today()->subDays(6))
-            ->selectRaw('DATE(created_at) as day, COUNT(*) as views, COUNT(DISTINCT ip) as visitors')
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as views, COUNT(DISTINCT '.PageView::visitorKey((new $model)->getTable()).') as visitors')
             ->groupBy('day')
             ->get()
             ->keyBy('day');

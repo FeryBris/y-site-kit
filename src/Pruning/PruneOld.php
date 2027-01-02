@@ -12,6 +12,7 @@ use YSiteKit\Audit\AuditLog;
 use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Mail\EmailLog;
 use YSiteKit\Modules;
+use YSiteKit\PageViews\PageView;
 use YSiteKit\Privacy\DataExporter;
 use YSiteKit\Queue\FailedJobs;
 use YSiteKit\SearchStats\SearchStat;
@@ -54,7 +55,7 @@ final class PruneOld extends Command
             Modules::enabled(Modules::ERRORS) ? ErrorLog::class : null,
             Modules::enabled(Modules::MAIL_LOG) ? EmailLog::class : null,
             Modules::enabled(Modules::AUDIT) ? AuditLog::class : null,
-            Modules::enabled(Modules::PAGE_VIEWS) ? config('y-site-kit.page_views.model') : null,
+            Modules::enabled(Modules::PAGE_VIEWS) ? (config('y-site-kit.page_views.model') ?: PageView::class) : null,
             Modules::enabled(Modules::WEB_VITALS) ? WebVital::class : null,
             Modules::enabled(Modules::SEARCH_STATS) ? SearchStat::class : null,
         ]);
