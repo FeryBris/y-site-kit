@@ -67,6 +67,15 @@ it('lets the domain decide and sends ?lang= to the other language\'s domain in i
         ->and(LocaleDomains::languageForHost('www.example.cz'))->toBe('cs');
 });
 
+it('lets the domain win over the language cookie, and moves ?lang= for good (301)', function () {
+    config(['y-site-kit.languages.domains' => 'sk=https://example.sk,cs=https://example.cz']);
+
+    $this->withCookie('active_language', 'cs')->get('https://example.sk/')->assertSeeText('sk');
+    $this->withCookie('active_language', 'sk')->get('https://example.cz/')->assertSeeText('cs');
+
+    $this->get('https://example.sk/?lang=cs')->assertStatus(301)->assertRedirect('https://example.cz/');
+});
+
 it('points links to the language\'s domain after a locale change', function () {
     config(['y-site-kit.languages.domains' => 'sk=https://example.sk,cs=https://example.cz']);
 

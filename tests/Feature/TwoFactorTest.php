@@ -100,6 +100,57 @@ it('sends an e-mail code that works once, and stops after five', function () {
         ->toThrow(ValidationException::class, 'Kódov sme poslali príliš veľa');
 });
 
+/** Two-factor by e-mail on, then the codes of $count more e-mails. */
+function twoFactorEmailCodes(object $test, int $count): array
+{
+    Notification::fake();
+    $test->twoFactor->start($test->user, TwoFactor::METHOD_EMAIL);
+    $codes = [];
+    Notification::assertSentTo($test->user, TwoFactorTestCode::class, function ($n) use (&$codes) {
+        $codes[] = $n->code;
+
+        return true;
+    });
+    $test->twoFactor->confirm($test->user, $codes[0]);
+
+    foreach (range(1, $count) as $i) {
+        $test->twoFactor->sendEmailCode($test->user);
+    }
+
+    $codes = [];
+    Notification::assertSentTo($test->user, TwoFactorTestCode::class, function ($n) use (&$codes) {
+        $codes[] = $n->code;
+
+        return true;
+    });
+
+    return array_slice($codes, 1);
+}
+
+it('lets an e-mailed code expire after 10 minutes', function () {
+    [$code] = twoFactorEmailCodes($this, 1);
+
+    $this->travel(TwoFactor::EMAIL_CODE_MINUTES + 1)->minutes();
+
+    expect($this->twoFactor->acceptCode($this->user, $code))->toBeFalse();
+});
+
+it('takes an e-mailed code until it expires', function () {
+    [$code] = twoFactorEmailCodes($this, 1);
+
+    $this->travel(TwoFactor::EMAIL_CODE_MINUTES - 1)->minutes();
+
+    expect($this->twoFactor->acceptCode($this->user, $code))->toBeTrue();
+});
+
+it('takes only the newest e-mailed code', function () {
+    [$old, $new] = twoFactorEmailCodes($this, 2);
+
+    expect($old)->not->toBe($new)
+        ->and($this->twoFactor->acceptCode($this->user, $old))->toBeFalse()
+        ->and($this->twoFactor->acceptCode($this->user, $new))->toBeTrue();
+});
+
 it('offers superadmins the app only', function () {
     expect(TwoFactor::methodsFor($this->user))->toBe([TwoFactor::METHOD_APP, TwoFactor::METHOD_EMAIL]);
 
