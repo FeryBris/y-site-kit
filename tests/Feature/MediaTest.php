@@ -409,3 +409,92 @@ it('backfills no default variants of an image narrower than the setting', functi
     Queue::assertPushed(GenerateMediaVariantsJob::class, fn ($job) => $job->media->is($photo));
     Queue::assertPushed(GenerateMediaVariantsJob::class, fn ($job) => $job->media->is($unknown));
 });
+
+it('versions the srcset addresses and leaves out an original wider than the large size', function () {
+    $image = imageRow(['width' => 4000, 'variants' => [
+        'small' => ['path' => 'media/variants/a/small.webp', 'width' => 400],
+        'medium' => ['path' => 'media/variants/a/medium.webp', 'width' => 800],
+        'large' => ['path' => 'media/variants/a/large.webp', 'width' => 1600],
+    ]]);
+    $v = '?v='.$image->updated_at->getTimestamp();
+
+    $responsive = $image->responsiveImage();
+
+    expect($responsive['src'])->toEndWith("large.webp{$v}")
+        ->and($responsive['srcset'])->toContain("small.webp{$v} 400w, ")->toContain("medium.webp{$v} 800w, ")->toEndWith("large.webp{$v} 1600w")
+        ->and($responsive['srcset'])->not->toContain('4000w');
+});
+
+it('keeps a small upload\'s original in its srcset, and gives no srcset without variants', function () {
+    $image = imageRow(['width' => 1200, 'variants' => ['medium' => ['path' => 'media/variants/a/medium.webp', 'width' => 800]]]);
+
+    expect($image->responsiveImage())
+        ->src->toBe($image->url)
+        ->srcset->toContain('medium.webp?v=')->toContain(' 800w, ')->toEndWith("{$image->url} 1200w")
+        ->width->toBe(1200);
+
+    expect(imageRow(['width' => 600])->responsiveImage())
+        ->src->not->toBeNull()
+        ->srcset->toBeNull()
+        ->position->toBeNull();
+});
+
+it('gives no object-position with only one focal coordinate', function () {
+    expect(imageRow(['focal_x' => 30])->objectPosition())->toBeNull()
+        ->and(imageRow(['focal_y' => 20])->objectPosition())->toBeNull();
+});
+
+it('gives the sharing picture once it exists', function () {
+    Queue::fake();
+    $image = imageRow(['variants' => ['share' => ['path' => 'media/variants/a/share.jpg', 'width' => 1200]]]);
+
+    expect($image->shareImageUrl())->toBe($image->publicUrl('media/variants/a/share.jpg'));
+    Queue::assertNothingPushed();
+});
+
+it('makes the sharing picture as a 1200 x 630 JPEG and keeps the other variants', function () {
+    $image = media()->upload(UploadedFile::fake()->image('photo.jpg', 2400, 1600))->fresh();
+    $before = array_keys($image->variants);
+
+    GenerateMediaVariantsJob::dispatchSync($image, ['share' => ImagePreset::SHARE], 'jpg');
+
+    $variants = $image->fresh()->variants;
+
+    expect(array_keys($variants))->toContain('share', ...$before)
+        ->and($variants['share']['path'])->toEndWith('.jpg')
+        ->and(getimagesizefromstring(Storage::disk('public')->get($variants['share']['path'])))->toMatchArray([0 => 1200, 1 => 630, 'mime' => 'image/jpeg']);
+});
+
+it('keeps the sharing picture apart from the other sizes in the queue', function () {
+    $image = imageRow();
+
+    expect((new GenerateMediaVariantsJob($image, ImagePreset::defaults()))->uniqueId())
+        ->not->toBe((new GenerateMediaVariantsJob($image, ['share' => ImagePreset::SHARE], 'jpg'))->uniqueId());
+});
+
+it('lists stored AVIF copies first in the picture sources, without the server writing AVIF', function () {
+    $image = imageRow(['variants' => [
+        'small' => ['path' => 'media/variants/a/small.webp', 'width' => 400, 'avif' => ['path' => 'media/variants/a/small.avif']],
+        'medium' => ['path' => 'media/variants/a/medium.webp', 'width' => 800, 'avif' => ['path' => 'media/variants/a/medium.avif']],
+    ]]);
+
+    $sources = $image->pictureSources();
+
+    expect(array_column($sources, 'type'))->toBe(['image/avif', 'image/webp'])
+        ->and($sources[0]['srcset'])->toContain('small.avif')->toContain(' 400w, ')->toContain('medium.avif')
+        ->and($image->responsiveImage()['sources'])->toBe($sources)
+        ->and($image->responsiveImage()['srcset'])->not->toContain('.avif')
+        ->and(array_column(imageRow(['variants' => ['small' => ['path' => 'media/variants/b/small.webp', 'width' => 400]]])->pictureSources(), 'type'))->toBe(['image/webp']);
+});
+
+it('calls an image stuck only once the time limit has passed', function () {
+    $image = imageRow(['status' => MediaStatus::Processing]);
+
+    $this->travel(MediaFile::STUCK_AFTER_MINUTES - 1)->minutes();
+    expect($image->fresh()->isStuck())->toBeFalse()
+        ->and(MediaFile::stuck()->count())->toBe(0);
+
+    $this->travel(2)->minutes();
+    expect($image->fresh()->isStuck())->toBeTrue()
+        ->and(MediaFile::stuck()->count())->toBe(1);
+});
