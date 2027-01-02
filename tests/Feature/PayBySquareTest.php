@@ -123,6 +123,17 @@ it('renders the QR as SVG, in Blade, as PNG and as a data URI', function () {
     }
 });
 
+it('puts a white margin around the QR when asked', function () {
+    config(['y-site-kit.modules' => ['pay-by-square']]);
+    $qr = new PayBySquare(iban: 'SK9611000000002918599669', amount: 10, beneficiary: 'X');
+
+    expect($qr->svg(150))->toContain('width="150"')
+        ->and($qr->svg(150, margin: 10))->toContain('width="170"');
+    if (extension_loaded('gd')) {
+        expect(getimagesizefromstring($qr->png(150, margin: 10))[0])->toBe(170);
+    }
+});
+
 it('is a switch: off by default, Blade prints nothing then; on with the pay-by-square module', function () {
     $qr = new PayBySquare(iban: 'SK9611000000002918599669', amount: 10, beneficiary: 'X');
 

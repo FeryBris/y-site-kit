@@ -109,24 +109,24 @@ final class PayBySquare implements Htmlable
         return self::base32hex($binary);
     }
 
-    /** The QR code as an <svg> element (no XML declaration), $size px wide. */
-    public function svg(int $size = 200): string
+    /** The QR code as an <svg> element (no XML declaration), $size px wide; $margin px of white around it. */
+    public function svg(int $size = 200, int $margin = 0): string
     {
-        return $this->build(new SvgWriter, $size, [SvgWriter::WRITER_OPTION_EXCLUDE_XML_DECLARATION => true]);
+        return $this->build(new SvgWriter, $size, $margin, [SvgWriter::WRITER_OPTION_EXCLUDE_XML_DECLARATION => true]);
     }
 
-    /** The QR code as PNG bytes (needs the GD extension). */
-    public function png(int $size = 300): string
+    /** The QR code as PNG bytes (needs the GD extension); $margin px of white around it. */
+    public function png(int $size = 300, int $margin = 0): string
     {
-        return $this->build(new PngWriter, $size);
+        return $this->build(new PngWriter, $size, $margin);
     }
 
     /** A data: URI for an <img> - the SVG, or the PNG for e-mails. */
-    public function dataUri(int $size = 200, bool $png = false): string
+    public function dataUri(int $size = 200, bool $png = false, int $margin = 0): string
     {
         return $png
-            ? 'data:image/png;base64,'.base64_encode($this->png($size))
-            : 'data:image/svg+xml;base64,'.base64_encode($this->svg($size));
+            ? 'data:image/png;base64,'.base64_encode($this->png($size, $margin))
+            : 'data:image/svg+xml;base64,'.base64_encode($this->svg($size, $margin));
     }
 
     /**
@@ -211,14 +211,14 @@ final class PayBySquare implements Htmlable
         return rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
     }
 
-    private function build(object $writer, int $size, array $options = []): string
+    private function build(object $writer, int $size, int $margin = 0, array $options = []): string
     {
         $payload = $this->payload();
 
         // endroid/qr-code 6 takes the options in the constructor; 5 (PHP 8.3 hosts) is fluent.
         $builder = method_exists(Builder::class, 'create')
-            ? Builder::create()->writer($writer)->writerOptions($options)->data($payload)->size($size)->margin(0)->errorCorrectionLevel(ErrorCorrectionLevel::Medium)
-            : new Builder(writer: $writer, writerOptions: $options, data: $payload, errorCorrectionLevel: ErrorCorrectionLevel::Medium, size: $size, margin: 0);
+            ? Builder::create()->writer($writer)->writerOptions($options)->data($payload)->size($size)->margin($margin)->errorCorrectionLevel(ErrorCorrectionLevel::Medium)
+            : new Builder(writer: $writer, writerOptions: $options, data: $payload, errorCorrectionLevel: ErrorCorrectionLevel::Medium, size: $size, margin: $margin);
 
         return $builder->build()->getString();
     }
