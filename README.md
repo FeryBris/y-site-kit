@@ -38,7 +38,7 @@ The code the owner's Laravel sites share. A site lists the modules it uses in `c
 | `admin-search` | Admin quick search: the site's search providers, each only for those who may see it | `search.providers`, `.per_provider`, `.min_length`, `.max_length` |
 | `media` | Media library engine: uploads, image variants and their job, AVIF copies (opt-in, only where GD / Imagick writes AVIF) with `<picture>` sources, backfill, orphan cleanup, upload limits | `media.model`, `.disk`, `.folders`, `.image_extension`, `.variants`, `.variants_min_width`, `.share`, `.srcset`, `.avif` (`MEDIA_AVIF`), `.avif_variants`, `.avif_quality`, `.max_kb`, `.max_video_kb`, `.extensions`, `.stuck_minutes`, `.private_route`, `.usage`, `.upload_fields`, `.orphan_hours` |
 | `ui-texts` | UI texts engine: page texts, images, files and icons by context, their tagged cache, lang file overrides, the `ui-texts:*`, `ui-images:seed`, `ui-files:seed` commands | `ui_texts.models`, `.locales`, `.source`, `.seeders_path`, `.seeders_namespace`, `.json_directory`, `.translation_overrides`, `.lang_groups`, `.cache_seconds`, `.routes`, `.media_resource`, `.icon_registry`, `.pages`, `.source_paths`, `.types_path`, `.images_file`, `.files_file` |
-| `calendar` | iCal feeds (RFC 5545) of the site's events at `/calendar/{feed}.ics` | `calendar.feeds`, `.timezone`, `.refresh_hours`, `.cache_minutes`, `.route` |
+| `calendar` | iCal feeds (RFC 5545) of the site's events at `/calendar/{feed}.ics`; a site's own feed through `ICalendar::render()` (`refreshHours:` per feed), a private one behind a secret token by `PrivateCalendarFeed::response()` (a wrong token is a 404, `no-store`, `noindex`) | `calendar.feeds`, `.timezone`, `.refresh_hours`, `.cache_minutes`, `.route` |
 | `web-vitals` | Core Web Vitals from real visits (LCP, CLS, INP sampled, p75 per page and day, no visitor data) | `web_vitals.sample` (`WEB_VITALS_SAMPLE`), `.keep_days`, `.per_minute`, `.pages`, `.route` |
 | `mail-dns` | SPF, DKIM and DMARC of the sender's domain, in the site check | `mail_dns.domain` (`MAIL_DNS_DOMAIN`), `.dkim_selectors` (`MAIL_DKIM_SELECTORS`), `.cache_minutes` |
 | `search-stats` | Search statistics: top queries, queries finding nothing, no user data | `search_stats.min_length`, `.max_length`, `.keep_days` |
@@ -60,3 +60,6 @@ The kit's backend - controller, requests, routes (`Route::ySiteKitArea()` inside
 | `errors` | Systém › Chyby | `errors.link_model` |
 | `scheduler` | Systém › Plánovač a fronta | `scheduler.runs` |
 | `maintenance` | Systém › Údržba | `maintenance.actions` |
+| `redirects` | Systém › Presmerovania | - |
+| `logs` | Systém › Záznamy | - |
+| `test-plan` | Testovací plán | - |
