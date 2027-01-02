@@ -5,6 +5,7 @@ namespace YSiteKit;
 use Illuminate\Support\Facades\Route;
 use Laravel\Reverb\ReverbServiceProvider;
 use YSiteKit\Features\Features;
+use YSiteKit\Frontend\FrontendSources;
 
 /**
  * The shared features this project has, as the acronyms the hub knows
@@ -80,7 +81,8 @@ final class SiteFeatures
 
         $package = (string) @file_get_contents(base_path('package.json'));
         $files = [
-            'CTE' => is_dir(resource_path('scripts/components/features/UiEditable')),
+            // The site's own folder or the y-ui-kit package's (unless the site excludes it).
+            'CTE' => FrontendSources::has('resources/scripts/components/features/UiEditable'),
             'BLK' => class_exists('App\\Support\\ContentBlocks'),
             'QUI' => str_contains($package, '"quill"'),
             'SEO' => file_exists(app_path('Console/Commands/GenerateSitemapCommand.php')),

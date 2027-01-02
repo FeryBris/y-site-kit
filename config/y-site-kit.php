@@ -191,7 +191,9 @@ return [
         'icon_registry' => null,
         // ui-texts:unused: the site's pages (a callable, keys = page names)
         // and the code it scans (null = resources/scripts, resources/views,
-        // app, config, routes).
+        // app, config, routes). The y-ui-kit package's scripts
+        // (node_modules/y-ui-kit, the shared frontend) are always added, less
+        // the files the site excludes or has its own copy of (0.77).
         'pages' => 'App\\Helpers\\PageInfoHelper::getPages',
         'source_paths' => null,
         // ui-texts:generate-types writes here (null = resources/scripts/types/uiTexts.generated.ts).

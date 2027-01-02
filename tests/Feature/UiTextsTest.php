@@ -335,6 +335,42 @@ it('lists the texts no code uses, and with the seeders where there is no code', 
         ->and(UiText::where('context', 'ui.page-titles')->pluck('key')->all())->toBe(['web.home.index']);
 });
 
+it("counts the texts the y-ui-kit package's components use, not those of files the site doesn't take", function () {
+    // The shared components come from node_modules/y-ui-kit: a text only they use is used.
+    $base = app()->basePath();
+    $site = sys_get_temp_dir().'/ui-unused-site-'.bin2hex(random_bytes(4));
+    $package = $site.'/node_modules/y-ui-kit/scripts';
+    File::ensureDirectoryExists($site.'/resources/scripts/components/ui');
+    File::ensureDirectoryExists($package.'/components/ui');
+    File::ensureDirectoryExists($package.'/components/features/UiEditable');
+    File::put($package.'/components/ui/YShared.vue', '<template><UiText context="ui.shared" text-key="used" /></template>');
+    File::put($package.'/components/features/UiEditable/UiEditModeToggle.vue', '<template><UiText context="ui.shared" text-key="edit" /></template>');
+    // The site's own copy wins over the package's (which names ui.shared.overridden).
+    File::put($package.'/components/ui/YOwn.vue', '<template><UiText context="ui.shared" text-key="overridden" /></template>');
+    File::put($site.'/resources/scripts/components/ui/YOwn.vue', '<template><UiText context="ui.shared" text-key="own" /></template>');
+    File::put($site.'/package.json', json_encode(['y-ui-kit' => ['exclude' => ['resources/scripts/components/features/UiEditable/**']]]));
+    config(['y-site-kit.ui_texts.source_paths' => null]);
+    uiText('ui.shared', 'used', 'Použité');
+    uiText('ui.shared', 'own', 'Vlastné');
+    uiText('ui.shared', 'edit', 'Úpravy');
+    uiText('ui.shared', 'overridden', 'Prepísané');
+
+    app()->setBasePath($site);
+    try {
+        test()->artisan('ui-texts:unused', ['--delete' => true])
+            ->expectsOutputToContain('edit')
+            ->expectsOutputToContain('overridden')
+            ->expectsOutputToContain('2 unused key(s), 2 row(s).')
+            ->expectsConfirmation('Delete these rows?', 'yes')
+            ->assertSuccessful();
+    } finally {
+        app()->setBasePath($base);
+        File::deleteDirectory($site);
+    }
+
+    expect(UiText::where('context', 'ui.shared')->orderBy('key')->pluck('key')->all())->toBe(['own', 'used']);
+});
+
 it('keeps the SEO texts of the pages that exist, no others', function () {
     uiText('ui.seo', 'web.home.index.title', 'Domov');
     uiText('ui.seo', 'web.home.index.description', 'O nás');

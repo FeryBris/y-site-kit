@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Symfony\Component\Finder\Finder;
+use YSiteKit\Frontend\FrontendSources;
 use YSiteKit\UiTexts\UiTexts;
 
 /**
@@ -164,16 +165,23 @@ class FindUnusedUiTexts extends Command
     {
         $paths = config('y-site-kit.ui_texts.source_paths')
             ?: [resource_path('scripts'), resource_path('views'), app_path(), config_path(), base_path('routes')];
+        // The shared components are the y-ui-kit package's (node_modules/y-ui-kit):
+        // a text only they use is used. Not its files the site doesn't take.
+        $paths = array_unique([...(array) $paths, ...array_slice(FrontendSources::scriptDirs(), 1)]);
 
         $finder = Finder::create()
             ->files()
-            ->in(array_values(array_filter((array) $paths, 'is_dir')))
+            ->followLinks()
+            ->in(array_values(array_filter($paths, 'is_dir')))
             ->name(['*.vue', '*.ts', '*.php'])
             ->notPath(['lib'])
             ->notName(basename((string) (config('y-site-kit.ui_texts.types_path') ?: 'uiTexts.generated.ts')));
 
         $source = '';
         foreach ($finder as $file) {
+            if (FrontendSources::isShadowed($file->getPathname())) {
+                continue;
+            }
             $source .= $file->getContents()."\n";
         }
 
