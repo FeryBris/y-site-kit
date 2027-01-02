@@ -1,9 +1,13 @@
 <?php
 
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -177,6 +181,14 @@ it('lets a lang.* text override the lang file, only with the module', function (
     expect(__('messages.saved', [], 'sk'))->toBe('Uložené.');
 });
 
+it('makes Lang::has() true for a lang.* override', function () {
+    uiText('lang.messages', 'only_here', 'Len v databáze');
+    app('translator')->setLoaded([]);
+
+    expect(Lang::has('messages.only_here', 'sk'))->toBeTrue()
+        ->and(Lang::has('messages.nowhere', 'sk'))->toBeFalse();
+});
+
 it('seeds the lang rows from the files - every language folder with the languages module, else app.locale', function () {
     config(['app.locale' => 'sk']);
     (new LangUiTextSeeder)->run();
@@ -225,6 +237,43 @@ it('inserts the seeded texts the database lacks, never changing an edited one, a
         ->and($value('page.old', 'note'))->toBe('Napísané adminom');
 
     test()->artisan('ui-texts:sync')->expectsOutput('UI texts are in sync.');
+});
+
+it('replaces a bare-key placeholder with the seeded text', function () {
+    uiText('ui.footer', 'tagline', 'tagline');
+
+    test()->artisan('ui-texts:sync')->assertSuccessful();
+
+    expect(UiText::where(['context' => 'ui.footer', 'key' => 'tagline'])->value('value'))->toBe('Spolu');
+});
+
+it('installs on the array cache and gives the site its cache store back', function () {
+    Cache::setDefaultDriver('file');
+    $during = null;
+    Event::listen(MigrationsEnded::class, function () use (&$during) {
+        $during = Cache::getDefaultDriver();
+    });
+
+    (new FreshUiTexts)->load();
+
+    expect($during)->toBe('array')
+        ->and(Cache::getDefaultDriver())->toBe('file');
+});
+
+it('keeps the throwaway install off the real disks and removes its folder', function () {
+    config(['filesystems.disks.kit_local' => ['driver' => 'local', 'root' => $root = sys_get_temp_dir().'/ui-texts-real-'.bin2hex(random_bytes(4))]]);
+    $seen = null;
+    Event::listen(MigrationsEnded::class, function () use (&$seen) {
+        $seen = config('filesystems.disks.kit_local.root');
+        Storage::disk('kit_local')->put('fresh-probe.txt', 'x');
+    });
+
+    (new FreshUiTexts)->load();
+
+    expect($seen)->not->toBeNull()->not->toBe($root)
+        ->and(is_file($root.'/fresh-probe.txt'))->toBeFalse()
+        ->and(is_dir(dirname((string) $seen)))->toBeFalse()
+        ->and(config('filesystems.disks.kit_local.root'))->toBe($root);
 });
 
 it('reads the texts from JSON files when that is the source', function () {
@@ -286,6 +335,19 @@ it('lists the texts no code uses, and with the seeders where there is no code', 
         ->and(UiText::where('context', 'ui.page-titles')->pluck('key')->all())->toBe(['web.home.index']);
 });
 
+it('keeps the SEO texts of the pages that exist, no others', function () {
+    uiText('ui.seo', 'web.home.index.title', 'Domov');
+    uiText('ui.seo', 'web.home.index.description', 'O nás');
+    uiText('ui.seo', 'web.old.index.title', 'Staré');
+    uiText('ui.seo', 'web.home.index', 'Bez prípony');
+
+    test()->artisan('ui-texts:unused', ['--delete' => true, '--from-seeders' => true])
+        ->expectsConfirmation('Delete these rows?', 'yes')
+        ->assertSuccessful();
+
+    expect(UiText::where('context', 'ui.seo')->orderBy('key')->pluck('key')->all())->toBe(['web.home.index.description', 'web.home.index.title']);
+});
+
 it('counts a template string as a key only when it could build one, so value formatting doesn\'t hide stale keys', function () {
     config(['y-site-kit.ui_texts.source_paths' => [__DIR__.'/../Fixtures/ui-code-templates']]);
     uiText('page.timeline', 'title', 'Časová os');
@@ -335,6 +397,30 @@ it('creates the image and file rows the frontend uses, the widths from the code'
     config(['y-site-kit.ui_texts.files_file' => "{$dir}/none.json"]);
     test()->artisan('ui-files:seed')->assertFailed();
     File::deleteDirectory($dir);
+});
+
+it('gives a wildcard\'s width only to the rows that exist, never making one, and the admin\'s width wins', function () {
+    $dir = sys_get_temp_dir().'/ui-seed-'.bin2hex(random_bytes(4));
+    File::ensureDirectoryExists($dir);
+    File::put("{$dir}/images.json", json_encode([
+        ['context' => 'page.home', 'key' => 'intro.*.image', 'language' => 'sk', 'recommended_width' => 800],
+        ['context' => '*', 'key' => 'banner.image', 'language' => 'sk', 'recommended_width' => 1920],
+    ]));
+    config(['y-site-kit.ui_texts.images_file' => "{$dir}/images.json"]);
+    $intro = UiImage::create(['context' => 'page.home', 'key' => 'intro.parent.image', 'language' => 'cs']);
+    $banner = UiImage::create(['context' => 'page.pricing', 'key' => 'banner.image', 'language' => 'sk', 'recommended_width' => 1000]);
+
+    try {
+        test()->artisan('ui-images:seed')->assertSuccessful();
+    } finally {
+        File::deleteDirectory($dir);
+    }
+
+    expect($intro->fresh()->default_recommended_width)->toBe(800)
+        ->and($intro->fresh()->effectiveRecommendedWidth())->toBe(800)
+        ->and($banner->fresh()->default_recommended_width)->toBe(1920)
+        ->and($banner->fresh()->effectiveRecommendedWidth())->toBe(1000)
+        ->and(UiImage::count())->toBe(2);
 });
 
 it('names the site\'s models, else App\\Models\' or its own', function () {
