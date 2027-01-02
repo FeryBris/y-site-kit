@@ -27,7 +27,7 @@ The code the owner's Laravel sites share. A site lists the modules it uses in `c
 | `threats` | Missing-page visits marked as attack probes (`SuspiciousPattern`) | `threats.model` |
 | `audit` | Who changed what (`AuditLog`, `Auditable`), restoring an older version (allowed models and columns, validated, recorded as a new change) | `audit_log.retention_months` (`AUDIT_LOG_RETENTION_MONTHS`), `.restorable` |
 | `backups` | Nightly database backups (`backup:database`), a check that the newest one reads through (`backup:verify`) and a restore into a scratch database with the row counts compared (`backup:restore-check`; "not set up" without a scratch database, not a failure) | `backups.path` (`BACKUP_PATH`), `.keep` (`BACKUP_KEEP`), `.max_age_hours` (`BACKUP_MAX_AGE_HOURS`), `.verify_connection` (`BACKUP_VERIFY_CONNECTION`), `.restore_connection` (`BACKUP_RESTORE_CONNECTION`), `.restore_tolerance` |
-| `sitemap` | Writing the sitemaps the site's `sitemap:generate` collects | `sitemap.disk`, `.folder` |
+| `sitemap` | Writing the sitemaps the site's `sitemap:generate` collects; Údržba's sitemap step and its state (`hasSitemap`, `sitemapAt`) only while it is on - a private site without a sitemap leaves it out | `sitemap.disk`, `.folder` |
 | `site-check` | Kontrola webu's shared server checks (`SiteCheck\ServerChecks`) | - |
 | `test-plan` | The manual test plan's outcomes (`TestPlan`, `TestPlanResult`) | - |
 | `privacy` | Personal data erasure (`DataEraser`, `DataErasure`) | `privacy.notification` |

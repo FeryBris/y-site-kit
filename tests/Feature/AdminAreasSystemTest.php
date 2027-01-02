@@ -74,7 +74,7 @@ beforeEach(function () {
     $this->state = sys_get_temp_dir().'/y-site-kit-areas-'.getmypid();
     @mkdir($this->state);
     config([
-        'y-site-kit.modules' => ['errors', 'mail-log', 'audit', 'scheduler', 'queue', 'backups'],
+        'y-site-kit.modules' => ['errors', 'mail-log', 'audit', 'scheduler', 'queue', 'backups', 'sitemap'],
         'y-site-kit.admin_pages' => TestAdminPages::class,
         'y-site-kit.scheduler.state_path' => $this->state,
         'y-site-kit.queue.time_budget' => 15,
@@ -524,6 +524,21 @@ it('knows the commands of each shared step', function (string $action, array $co
     ['backup', ['backup:database']],
     ['storage-link', ['storage:link']],
 ]);
+
+it('leaves the sitemap step and its state out without the sitemap module', function () {
+    adminAreasMaintenanceTexts();
+    $this->get(route('admin.maintenance.index'))->assertJsonPath('props.state.hasSitemap', true);
+
+    config(['y-site-kit.modules' => array_values(array_diff(config('y-site-kit.modules'), ['sitemap']))]);
+
+    $response = $this->get(route('admin.maintenance.index'))
+        ->assertOk()
+        ->assertJsonPath('props.state.hasSitemap', false)
+        ->assertJsonPath('props.state.sitemapAt', null);
+    expect(collect($response->json('props.steps'))->pluck('key')->all())->toBe(['cache', 'ui-texts', 'hosting', 'backup', 'storage-link'])
+        ->and(MaintenanceController::commands('sitemap'))->toBeNull();
+    $this->post(route('admin.maintenance.run', 'sitemap'))->assertNotFound();
+});
 
 /** A site's own steps: `about` prints, `broken` fails; `cache` replaces the shared one. */
 class AdminAreasSystemSteps implements MaintenanceActions

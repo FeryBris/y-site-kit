@@ -12,6 +12,7 @@ use YSiteKit\Admin\AdminAreas;
 use YSiteKit\Admin\SiteTexts;
 use YSiteKit\Backups\DatabaseBackup;
 use YSiteKit\Media\MediaFile;
+use YSiteKit\Modules;
 
 /**
  * Systém > Údržba (the maintenance admin area, AdminAreas) - the deploy
@@ -19,7 +20,8 @@ use YSiteKit\Media\MediaFile;
  * without a deploy. Each runs its Artisan commands in the request; the
  * output comes back as flash data (`maintenanceOutput`). The steps' texts
  * are the site's (lang/{locale}/maintenance.php), its own steps and facts
- * a MaintenanceActions class.
+ * a MaintenanceActions class. The sitemap step and its state only while
+ * the sitemap module is on (a private site without a sitemap has it off).
  */
 class MaintenanceController
 {
@@ -31,12 +33,22 @@ class MaintenanceController
     /** @return array<string, array{title: string, description: string}> action => what it does, for the page */
     public static function actions(): array
     {
-        $shared = collect(self::ACTIONS)->mapWithKeys(fn (string $key) => [$key => __("maintenance.actions.{$key}")])->all();
+        $shared = collect(self::sharedActions())->mapWithKeys(fn (string $key) => [$key => __("maintenance.actions.{$key}")])->all();
         $own = collect(self::hook()?->actions() ?? [])
             ->map(fn (array $action) => ['title' => $action['title'], 'description' => $action['description']])
             ->all();
 
         return [...$shared, ...$own];
+    }
+
+    /**
+     * The shared steps this site has: ACTIONS, less the sitemap's without the sitemap module.
+     *
+     * @return list<string>
+     */
+    public static function sharedActions(): array
+    {
+        return array_values(array_filter(self::ACTIONS, fn (string $key) => $key !== 'sitemap' || Modules::enabled(Modules::SITEMAP)));
     }
 
     /** The site's own steps and facts: `y-site-kit.maintenance.actions`, else config/site.php > maintenance.actions. */
@@ -75,7 +87,9 @@ class MaintenanceController
                 'configCached' => app()->configurationIsCached(),
                 'routesCached' => app()->routesAreCached(),
                 'storageLinked' => self::missingLinks() === [],
-                'sitemapAt' => is_file($sitemap)
+                // Whether the site has a sitemap at all (the module): its state shown only then.
+                'hasSitemap' => Modules::enabled(Modules::SITEMAP),
+                'sitemapAt' => Modules::enabled(Modules::SITEMAP) && is_file($sitemap)
                     ? Carbon::createFromTimestamp((int) filemtime($sitemap), config('app.timezone'))->format('d.m.Y H:i')
                     : null,
                 'facts' => self::hook()?->facts() ?? [],
@@ -131,6 +145,10 @@ class MaintenanceController
     {
         if ($own = self::hook()?->actions()[$action] ?? null) {
             return $own['commands'];
+        }
+
+        if (! in_array($action, self::sharedActions(), true)) {
+            return null;
         }
 
         return match ($action) {
