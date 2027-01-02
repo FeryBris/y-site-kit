@@ -5,8 +5,10 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use YSiteKit\PageViews\PageView;
@@ -88,6 +90,34 @@ it('leaves out a superadmin and marks the device for good', function () {
     $this->withCookie(StaffVisits::COOKIE, '1')->get('/page');
 
     expect(PageView::sole()->user_id)->not->toBeNull();
+});
+
+it('leaves out a signed-in superadmin on a website page', function () {
+    $this->actingAs(user('staff@example.test'))->get('/page');
+
+    expect(PageView::count())->toBe(0);
+});
+
+it('stores a visit after the response, without a queue job', function () {
+    Queue::fake();
+    $this->withDefer();
+
+    // Called outside an HTTP test, whose kernel runs the deferred work at once.
+    PageViewRecorder::record('web.page', Request::create('/page', server: ['HTTP_ACCEPT_LANGUAGE' => 'sk']));
+    expect(PageView::count())->toBe(0);
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    expect(PageView::sole()->page_key)->toBe('web.page');
+    Queue::assertNothingPushed();
+});
+
+it('records nothing while page views are switched off', function () {
+    config(['y-site-kit.page_views.enabled' => false]);
+
+    $this->get('/page');
+
+    expect(PageView::count())->toBe(0);
 });
 
 it('marks only a missing page as an attack probe, with the threats module', function () {

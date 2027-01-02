@@ -59,6 +59,19 @@ it('marks the stored visits again by the current list, missing pages only', func
     expect(SuspiciousPattern::hits([$env, $backup]))->toBe([$env->id => 1, $backup->id => 0]);
 });
 
+it('takes % and _ in a pattern literally', function () {
+    DB::table('page_views')->insert([
+        ['page_key' => 'web.error.index', 'url' => null, 'attempted_url' => '/clanky', 'is_suspicious' => false],
+        ['page_key' => 'web.error.index', 'url' => null, 'attempted_url' => '/a_b%c', 'is_suspicious' => false],
+    ]);
+    SuspiciousPattern::query()->delete();
+    SuspiciousPattern::create(['pattern' => 'a_b%c']);
+
+    SuspiciousPattern::remark();
+
+    expect(DB::table('page_views')->where('is_suspicious', true)->pluck('attempted_url')->all())->toBe(['/a_b%c']);
+});
+
 it('reads the site\'s visits table', function () {
     Schema::create('app_page_views', function (Blueprint $table) {
         $table->id();

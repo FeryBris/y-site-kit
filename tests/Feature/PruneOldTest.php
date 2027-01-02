@@ -1,10 +1,13 @@
 <?php
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use YSiteKit\Audit\AuditLog;
 use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Mail\EmailLog;
+use YSiteKit\PageViews\PageView;
 use YSiteKit\Pruning\PruneOld;
 
 beforeEach(function () {
@@ -36,4 +39,20 @@ it('leaves out the logs of modules that are off', function () {
     config(['y-site-kit.modules' => ['errors']]);
 
     expect(PruneOld::models())->toBe([ErrorLog::class]);
+});
+
+it('deletes the visits older than page_views.keep_months and keeps the newer ones', function () {
+    Schema::create('page_views', function (Blueprint $table) {
+        $table->id();
+        $table->text('url')->nullable();
+        $table->boolean('is_suspicious')->default(false);
+        $table->timestamps();
+    });
+    config(['y-site-kit.modules' => ['page-views'], 'y-site-kit.page_views.model' => PageView::class, 'y-site-kit.page_views.keep_months' => 6, 'queue.failed.driver' => null]);
+    PageView::forceCreate(['url' => '/', 'created_at' => now()->subMonths(7)]);
+    $new = PageView::forceCreate(['url' => '/', 'created_at' => now()->subMonths(5)]);
+
+    Artisan::call('y-site-kit:prune');
+
+    expect(PageView::pluck('id')->all())->toBe([$new->id]);
 });

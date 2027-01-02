@@ -44,3 +44,39 @@ it('lists a slow query\'s SQL without its values, and nothing under the limit or
         ->and($rows[0]['maxMs'])->toBe(2000)
         ->and(file_get_contents(config('y-site-kit.scheduler.state_path').'/slow-log.json'))->not->toContain('secret@example.test');
 });
+
+it('writes a slow request to the slow_requests channel, where the time went and without the key', function () {
+    $path = sys_get_temp_dir().'/y-site-kit-slow-'.uniqid().'.log';
+    config(['y-site-kit.slow.request_ms' => 1, 'logging.channels.slow_requests' => ['driver' => 'single', 'path' => $path]]);
+    Route::middleware(SlowRequests::class)->get('/slow', function () {
+        DB::select('select 1');
+        usleep(5000);
+
+        return 'ok';
+    });
+
+    try {
+        $this->get('/slow?key=secret&page=2')->assertOk();
+
+        $line = file_get_contents($path);
+        preg_match('/slow_request (\{.*\}) /', $line, $json);
+        $context = json_decode($json[1], true);
+        expect($line)->toContain('WARNING: slow_request')->not->toContain('secret')
+            ->and($context['url'])->toBe(url('/slow').'?page=2')
+            ->and($context)->toHaveKeys(['db_ms', 'db_queries', 'after_response_ms', 'total_ms'])
+            ->and($context['db_queries'])->toBeGreaterThanOrEqual(1);
+    } finally {
+        @unlink($path);
+    }
+});
+
+it('writes nothing to the channel for a fast request or with request_ms at 0', function (int $threshold) {
+    $path = sys_get_temp_dir().'/y-site-kit-slow-'.uniqid().'.log';
+    config(['y-site-kit.slow.request_ms' => $threshold, 'logging.channels.slow_requests' => ['driver' => 'single', 'path' => $path]]);
+    Route::middleware(SlowRequests::class)->get('/fast', fn () => 'ok');
+
+    $this->get('/fast')->assertOk();
+
+    expect(file_exists($path))->toBeFalse()
+        ->and(SlowLog::byKey(SlowLog::REQUEST))->toBeEmpty();
+})->with(['fast' => 60000, 'off' => 0]);
