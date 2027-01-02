@@ -24,6 +24,7 @@ use YSiteKit\Queue\QueueWaitAlert;
 use YSiteKit\Queue\QueueWaitingTooLong;
 use YSiteKit\Queue\RunQueueController;
 use YSiteKit\Queue\WorkerHeartbeat;
+use YSiteKit\Scheduler\SchedulerHeartbeat;
 
 class QueueTestEmail extends Notification {}
 
@@ -219,6 +220,20 @@ it('reports a stuck queue once, as an error', function () {
         ->and(ErrorLog::where('class', QueueWaitingTooLong::class)->count())->toBe(1)
         // Checked again within 15 minutes: nothing.
         ->and(QueueWaitAlert::check())->toBeNull();
+});
+
+it('names the cause of a stuck queue when the scheduler runs but nothing works the queue', function () {
+    // Nothing known yet: the usual hint.
+    expect(QueueWaitAlert::cause())->toBeNull();
+
+    SchedulerHeartbeat::beat();
+    expect(QueueWaitAlert::cause())->toContain('nothing works the queue (/run-schedule: never)')->toContain('QUEUE_WORKER=true');
+
+    QueueRunStats::runFinished(120, 20.0);
+    expect(QueueWaitAlert::cause())->toBeNull();
+
+    config(['y-site-kit.queue.worker' => true]);
+    expect(QueueWaitAlert::cause())->toBeNull();
 });
 
 it('sums the history per job, slowest first, and leaves quiet jobs out', function () {
