@@ -30,3 +30,22 @@ it('finds a packed ref, and gives null without a usable HEAD', function () {
     expect(DeployedCommit::read($this->git))->toBeNull()
         ->and(DeployedCommit::read($this->git.'/missing'))->toBeNull();
 });
+
+it('reads the subject and the commit time from a loose object, nothing of them from a packed ref', function () {
+    $hash = str_repeat('ab', 20);
+    mkdir($this->git.'/objects/ab', recursive: true);
+    file_put_contents($this->git.'/HEAD', "ref: refs/heads/master\n");
+    file_put_contents($this->git.'/refs/heads/master', "{$hash}\n");
+    $body = "tree 1\nauthor A <a@b> 1700000000 +0100\ncommitter A <a@b> 1700000000 +0100\n\nRegistrations: bulk actions\n\nMore text.\n";
+    file_put_contents($this->git.'/objects/ab/'.substr($hash, 2), gzcompress('commit '.strlen($body)."\0".$body));
+
+    $commit = DeployedCommit::read($this->git);
+
+    expect($commit['subject'])->toBe('Registrations: bulk actions')
+        ->and($commit['committedAt']->getTimestamp())->toBe(1700000000);
+
+    unlink($this->git.'/refs/heads/master');
+    file_put_contents($this->git.'/packed-refs', "# pack-refs\n".str_repeat('cd', 20)." refs/heads/master\n");
+
+    expect(DeployedCommit::read($this->git))->toMatchArray(['hash' => str_repeat('cd', 20), 'subject' => null, 'committedAt' => null]);
+});

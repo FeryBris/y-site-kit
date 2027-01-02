@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use YSiteKit\Backups\BackupVerifier;
 use YSiteKit\Backups\DatabaseBackup;
+use YSiteKit\SiteCheck\ServerChecks;
 
 beforeEach(function () {
     $this->dir = sys_get_temp_dir().'/ysk-backups-'.uniqid();
@@ -45,6 +47,31 @@ it('keeps only the newest ones and never hands out another file', function () {
     expect(DatabaseBackup::all())->toHaveCount(2)
         ->and(DatabaseBackup::path('.env'))->toBeNull()
         ->and(DatabaseBackup::path('../db-2026-01-03-000000.sqlite.gz'))->toBeNull();
+});
+
+it('lists the newest backup first and leaves no .part file behind', function () {
+    foreach ([1, 2, 3] as $day) {
+        $this->travelTo(Carbon::parse("2026-11-0{$day} 03:00"));
+        touch((new DatabaseBackup)->run(), now()->timestamp);
+    }
+
+    $names = DatabaseBackup::all()->pluck('name');
+
+    expect($names)->toHaveCount(2)
+        ->and($names->first())->toStartWith('db-2026-11-03-030000')
+        ->and($names->last())->toStartWith('db-2026-11-02-030000')
+        ->and(glob($this->dir.'/*.part'))->toBe([]);
+});
+
+it('warns in the site check without a recent backup', function () {
+    app()->setLocale('sk');
+    $check = fn () => collect((new ServerChecks)->run())->firstWhere('label', 'Záloha databázy');
+
+    expect($check()['status'])->toBe('warning');
+
+    (new DatabaseBackup)->run();
+
+    expect($check()['status'])->toBe('ok');
 });
 
 it('refuses without the module', function () {

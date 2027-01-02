@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Cache;
 use YSiteKit\Errors\ErrorLog;
 use YSiteKit\Health\HealthChecks;
+use YSiteKit\Scheduler\ScheduleCatchUp;
 use YSiteKit\Scheduler\SchedulerHeartbeat;
 use YSiteKit\Scheduler\SchedulerStoppedException;
 
@@ -88,4 +89,21 @@ it('finds a class a failed job needs but the code no longer has', function () {
         ->and(\YSiteKit\Scheduler\SchedulerController::missingClass('{"data":{}}'))->toBeNull()
         // A class name inside a string value is text, not an object.
         ->and(\YSiteKit\Scheduler\SchedulerController::missingClass($payload('s:20:"O:3:"Foo":0:{} text";')))->toBeNull();
+});
+
+it('runs a task at the first run after its time, once', function () {
+    $this->travelTo(now()->setTime(3, 0));
+    expect(ScheduleCatchUp::isDue('prune', '15 4 * * *'))->toBeTrue(); // never ran
+
+    ScheduleCatchUp::markRan('prune');
+    expect(ScheduleCatchUp::isDue('prune', '15 4 * * *'))->toBeFalse()
+        ->and(ScheduleCatchUp::lastRun('prune')?->getTimestamp())->toBe(now()->getTimestamp());
+
+    // The hourly cron call after 04:15.
+    $this->travelTo(now()->setTime(5, 0));
+    expect(ScheduleCatchUp::isDue('prune', '15 4 * * *'))->toBeTrue();
+
+    ScheduleCatchUp::markRan('prune');
+    $this->travelTo(now()->setTime(23, 59));
+    expect(ScheduleCatchUp::isDue('prune', '15 4 * * *'))->toBeFalse();
 });

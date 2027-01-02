@@ -413,6 +413,26 @@ it('shows waiting and failed jobs and retries or deletes failed ones', function 
     expect(DB::table('failed_jobs')->count())->toBe(0);
 });
 
+it('keeps a failed job whose class is gone instead of stopping on it, also in Retry all', function () {
+    $gone = 'App\\Notifications\\MonthlyVisitsReportMail';
+    $command = 'O:48:"Illuminate\\Notifications\\SendQueuedNotifications":1:{s:12:"notification";O:'.strlen($gone).':"'.$gone.'":0:{}}';
+    $uuid = (string) Str::uuid();
+    DB::table('failed_jobs')->insert([
+        'uuid' => $uuid, 'connection' => 'database', 'queue' => 'default',
+        'payload' => json_encode(['uuid' => $uuid, 'displayName' => $gone, 'data' => ['commandName' => 'Illuminate\\Notifications\\SendQueuedNotifications', 'command' => $command]]),
+        'exception' => 'x', 'failed_at' => now(),
+    ]);
+    adminAreasFailedJob();
+
+    $this->post(route('admin.scheduler.failed.retry', $uuid))
+        ->assertSessionHas('notifications', fn (array $notifications) => $notifications[0]['type'] === 'warning');
+    $this->post(route('admin.scheduler.failed.retry-all'))
+        ->assertSessionHas('notifications', fn (array $notifications) => $notifications[0]['type'] === 'warning');
+
+    expect(DB::table('failed_jobs')->pluck('uuid')->all())->toBe([$uuid])
+        ->and(DB::table('jobs')->count())->toBe(1);
+});
+
 it('deletes a waiting job, never one that is running', function () {
     app('translator')->addLines(['scheduler.job_deleted' => 'Zmazaná', 'scheduler.job_gone' => 'Už nie je'], 'sk');
     $job = fn (?int $reservedAt) => DB::table('jobs')->insertGetId([

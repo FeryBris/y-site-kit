@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,6 +31,30 @@ use YSiteKit\Scheduler\SchedulerHeartbeat;
 class QueueTestEmail extends Notification {}
 
 class QueueTestMail extends Mailable {}
+
+/** Stands in for queue:work and keeps the options of each call. */
+class QueueTestWorker extends Command
+{
+    protected $signature = 'queue:work {connection?} {--queue=} {--stop-when-empty} {--sleep=3} {--max-time=0} {--max-jobs=0}';
+
+    /** @var list<array<string, mixed>> */
+    public array $runs = [];
+
+    public function handle(): int
+    {
+        $this->runs[] = $this->options();
+
+        return self::SUCCESS;
+    }
+}
+
+function queueTestFakeWorker(): QueueTestWorker
+{
+    $worker = new QueueTestWorker;
+    app(Kernel::class)->registerCommand($worker);
+
+    return $worker;
+}
 
 beforeEach(function () {
     $this->loadLaravelMigrations();
@@ -99,6 +125,57 @@ it('keeps only the heartbeat during maintenance', function () {
     $this->get('/run-schedule?key=cron-secret')->assertOk()->assertJson(['status' => 'maintenance']);
 
     expect(QueueRunStats::summary()['today']['runs'])->toBe(0);
+});
+
+it('says so in the log during maintenance, beats, and runs nothing; a wrong key stays a 403', function () {
+    config(['y-site-kit.modules' => ['scheduler', 'queue', 'maintenance']]);
+    $this->app->maintenanceMode()->activate([]);
+    $worker = queueTestFakeWorker();
+
+    $this->get('/run-schedule?key=wrong')->assertForbidden();
+
+    Log::spy();
+    $this->get('/run-schedule?key=cron-secret')->assertOk()->assertJson(['status' => 'maintenance']);
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message) => str_contains($message, 'maintenance mode'));
+    Log::shouldNotHaveReceived('info', fn (string $message) => str_contains($message, 'still running'));
+    expect(SchedulerHeartbeat::lastRun())->not->toBeNull()
+        ->and($worker->runs)->toBe([]);
+});
+
+it('works image variants only with half the time budget left', function () {
+    config(['queue.default' => 'database']);
+    dispatch(fn () => null)->onQueue(RunQueueController::MEDIA_QUEUE);
+
+    config(['y-site-kit.queue.time_budget' => 1]);
+    $this->get('/run-schedule?key=cron-secret')->assertOk();
+    expect(DB::table('jobs')->count())->toBe(1);
+
+    config(['y-site-kit.queue.time_budget' => 600]);
+    $this->get('/run-schedule?key=cron-secret')->assertOk();
+    expect(DB::table('jobs')->count())->toBe(0);
+});
+
+it('does not let the worker sleep on an empty queue', function () {
+    $worker = queueTestFakeWorker();
+
+    $this->get('/run-schedule?key=cron-secret')->assertOk();
+
+    // The worker's default --sleep=3 held every idle run for 3 s.
+    expect($worker->runs)->toHaveCount(1)
+        ->and($worker->runs[0]['sleep'])->toBe(0);
+});
+
+it('logs a run only when it did something', function () {
+    config(['queue.default' => 'database']);
+    Log::spy();
+
+    $this->get('/run-schedule?key=cron-secret')->assertOk();
+    Log::shouldNotHaveReceived('info', fn (string $message) => str_contains($message, 'Queue run'));
+
+    dispatch(fn () => null);
+    $this->get('/run-schedule?key=cron-secret')->assertOk();
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message) => str_contains($message, 'finished'))->once();
 });
 
 it('lists waiting and failed jobs, named by the site', function () {
